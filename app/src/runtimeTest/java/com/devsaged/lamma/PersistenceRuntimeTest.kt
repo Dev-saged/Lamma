@@ -60,14 +60,13 @@ class PersistenceRuntimeTest {
             raw.execSQL("INSERT INTO sessions (id,gameKey,family,rulesJson,seatsJson,status,kingdomOwnerSeat,createdAt,updatedAt) VALUES (4,'TRIX_NORMAL','TRIX','{}','{}','ACTIVE',0,1,1)")
             raw.version = 1
         }
+        val db = open(name)
         try {
-            open(name).use { db ->
-                assertEquals("A", db.players().all().single().name)
-                val migrated = db.sessions().byId(4)!!
-                assertEquals(1, migrated.startingRound)
-                assertEquals("TRIX_NORMAL", migrated.gameKey)
-            }
-        } finally { context.deleteDatabase(name) }
+            assertEquals("A", db.players().all().single().name)
+            val migrated = db.sessions().byId(4)!!
+            assertEquals(1, migrated.startingRound)
+            assertEquals("TRIX_NORMAL", migrated.gameKey)
+        } finally { db.close(); context.deleteDatabase(name) }
     }
 
     @Test fun `both shipped resource sets provide correct reading direction and label`() {
