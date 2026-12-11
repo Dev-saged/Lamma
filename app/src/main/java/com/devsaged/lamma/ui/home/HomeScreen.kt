@@ -1,6 +1,9 @@
 package com.devsaged.lamma.ui.home
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.size
+import androidx.compose.ui.res.painterResource
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -150,6 +153,9 @@ private fun GameCard(g: GameEntry, onNewSession: (String) -> Unit) {
         modifier = Modifier.fillMaxWidth(),
     ) {
         Column(Modifier.padding(14.dp)) {
+            Image(painterResource(if (g.family == "TRIX") R.drawable.ic_game_trix else R.drawable.ic_game_tarneeb),
+                contentDescription = null, modifier = Modifier.size(24.dp))
+            Spacer(Modifier.height(6.dp))
             Text(stringResource(g.titleRes), style = MaterialTheme.typography.titleMedium)
             Spacer(Modifier.height(4.dp))
             Text(stringResource(g.descRes), style = MaterialTheme.typography.bodySmall,
