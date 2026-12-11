@@ -204,6 +204,8 @@ fun TarneebRoundDialog(
     var teamBid by remember { mutableStateOf(initial?.teamBid?.bid?.toString().orEmpty()) }
     var trumpSuit by remember { mutableStateOf(initial?.teamBid?.trumpSuit ?: Suit.HEARTS) }
     var sun by remember { mutableStateOf(initial?.teamBid?.sun == true) }
+    var reachedTen by remember { mutableStateOf(initial?.teamBid?.auctionReachedTen == true) }
+    var exposedTrump by remember { mutableStateOf(initial?.recordedTrump) }
     var multiplier by remember { mutableStateOf(initial?.teamBid?.multiplier ?: 1) }
 
     AlertDialog(
@@ -214,10 +216,13 @@ fun TarneebRoundDialog(
                 if (rules.minTotalBids != null) {
                     RowSwitch(stringResource(R.string.entry_redeal), redeal) { redeal = it }
                 }
-                if (!redeal) {
+                if (!redeal || rules.individualBidding) {
                     if (rules.individualBidding) {
                         SectionLabel(stringResource(R.string.entry_bids))
                         PerSeatNumbers(seats, bids)
+                        if (!redeal && rules.trumpMode == TrumpMode.EXPOSED_CARD) {
+                            SuitPicker(exposedTrump) { exposedTrump = it }
+                        }
                         rules.minTotalBids?.let {
                             Text(stringResource(R.string.entry_min_total, it),
                                 style = MaterialTheme.typography.bodySmall,
@@ -233,6 +238,9 @@ fun TarneebRoundDialog(
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.fillMaxWidth(),
                         )
+                        if (rules.thirteenRequiresBiddingReached10 && teamBid.toIntOrNull() == 13) {
+                            RowSwitch(stringResource(R.string.entry_reached_ten), reachedTen) { reachedTen = it }
+                        }
                         when (rules.trumpMode) {
                             TrumpMode.BIDDER_CHOOSES -> SuitPicker(trumpSuit) { trumpSuit = it }
                             TrumpMode.BID_INCLUDES_SUIT_OR_SUN -> {
@@ -251,8 +259,10 @@ fun TarneebRoundDialog(
                             }
                         }
                     }
-                    SectionLabel(stringResource(R.string.entry_tricks))
-                    PerSeatNumbers(seats, tricks)
+                    if (!redeal) {
+                        SectionLabel(stringResource(R.string.entry_tricks))
+                        PerSeatNumbers(seats, tricks)
+                    }
                 }
                 ValidationView(validation)
             }
@@ -261,9 +271,9 @@ fun TarneebRoundDialog(
             Button(onClick = {
                 val tricksInt = tricks.map { it.toIntOrNull() ?: -1 }
                 val entry = if (redeal) {
-                    TarneebRoundEntry(tricks = listOf(0, 0, 0, 0), redeal = true)
+                    TarneebRoundEntry(bids = bids.map { it.toIntOrNull() ?: -1 }, tricks = listOf(0, 0, 0, 0), redeal = true)
                 } else if (rules.individualBidding) {
-                    TarneebRoundEntry(bids = bids.map { it.toIntOrNull() ?: -1 }, tricks = tricksInt)
+                    TarneebRoundEntry(bids = bids.map { it.toIntOrNull() ?: -1 }, tricks = tricksInt, recordedTrump = exposedTrump)
                 } else {
                     TarneebRoundEntry(
                         teamBid = TeamBid(
@@ -272,6 +282,7 @@ fun TarneebRoundDialog(
                             trumpSuit = if (sun) null else trumpSuit,
                             sun = sun,
                             multiplier = multiplier,
+                            auctionReachedTen = reachedTen,
                         ),
                         tricks = tricksInt,
                     )
@@ -302,7 +313,7 @@ private fun SeatPicker(label: String, seats: List<String>, selected: Int, onSele
 }
 
 @Composable
-private fun SuitPicker(selected: Suit, onSelect: (Suit) -> Unit) {
+private fun SuitPicker(selected: Suit?, onSelect: (Suit) -> Unit) {
     Text(stringResource(R.string.entry_trump), style = MaterialTheme.typography.bodyMedium)
     Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Suit.entries.forEach { s ->

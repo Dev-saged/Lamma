@@ -141,7 +141,7 @@ class TarneebEngineTest {
     @Test fun `41 min total bids forces redeal`() {
         val e = TarneebRoundEntry(bids = listOf(2, 2, 2, 2), tricks = listOf(4, 3, 3, 3))
         assertFalse(TarneebEngine.validate(sy41, e).isValid) // sum 8 < 11
-        val redeal = e.copy(redeal = true)
+        val redeal = e.copy(tricks = listOf(0, 0, 0, 0), redeal = true)
         assertTrue(TarneebEngine.validate(sy41, redeal).isValid)
         assertEquals(listOf(0, 0, 0, 0), TarneebEngine.score(sy41, redeal).perSeat)
     }
@@ -195,7 +195,7 @@ class TarneebEngineTest {
     @Test fun `exposed variant requires total 12`() {
         val e = TarneebRoundEntry(bids = listOf(2, 3, 3, 3), tricks = listOf(4, 3, 3, 3))
         assertFalse(TarneebEngine.validate(sy41x, e).isValid) // sum 11 < 12
-        val ok = TarneebRoundEntry(bids = listOf(3, 3, 3, 3), tricks = listOf(4, 3, 3, 3))
+        val ok = TarneebRoundEntry(bids = listOf(3, 3, 3, 3), tricks = listOf(4, 3, 3, 3), recordedTrump = Suit.SPADES)
         assertTrue(TarneebEngine.validate(sy41x, ok).isValid)
     }
 
@@ -211,5 +211,12 @@ class TarneebEngineTest {
         assertNull(TarneebEngine.winner(sy41, e, totals))
         assertEquals(0, TarneebEngine.winner(sy41x, e, totals))
         assertNull(TarneebEngine.winner(fh, e, listOf(41, 42, 8, 7)))
+    }
+    @Test fun `classic thirteen requires recorded bidding threshold and rejects contradictory sun`() {
+        val bid = TeamBid(0, 13, Suit.HEARTS)
+        val round = TarneebRoundEntry(teamBid = bid, tricks = listOf(6, 0, 7, 0))
+        assertFalse(TarneebEngine.validate(classic, round).isValid)
+        assertTrue(TarneebEngine.validate(classic, round.copy(teamBid = bid.copy(auctionReachedTen = true))).isValid)
+        assertFalse(TarneebEngine.validate(egyptian, round.copy(teamBid = bid.copy(sun = true))).isValid)
     }
 }

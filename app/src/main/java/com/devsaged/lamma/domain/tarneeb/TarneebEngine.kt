@@ -15,7 +15,18 @@ object TarneebEngine {
     fun validate(rules: TarneebRules, entry: TarneebRoundEntry): ValidationResult {
         val issues = mutableListOf<ValidationIssue>()
 
-        if (entry.redeal) return ValidationResult.OK // recorded, not scored
+        if (entry.redeal) {
+            val bids = entry.bids
+            val min = rules.minTotalBids
+            val valid = rules.individualBidding && min != null && bids != null && bids.size == 4 &&
+                bids.all(rules::isBiddable) && bids.sum() < min && entry.tricks == listOf(0, 0, 0, 0) && entry.teamBid == null
+            return if (valid) ValidationResult.OK else ValidationResult.of(issue(
+                "REDEAL_INVALID", "الطلبات لا تثبت إعادة التوزيع", "The bids do not justify a redeal",
+                "أدخل الطلبات الأربعة قبل إعادة التوزيع", "Enter all four bids before recording the redeal"))
+        }
+        if (rules.trumpMode == TrumpMode.EXPOSED_CARD && entry.recordedTrump == null) issues += issue(
+            "EXPOSED_TRUMP_MISSING", "الحكم من الورقة المكشوفة غير مسجّل", "Trump from the exposed card is not recorded",
+            "سجّل الحكم الذي حدّدته الطاولة", "Record the suit determined at the table")
 
         if (entry.tricks.size != 4) {
             issues += issue("TRICKS_COUNT", "اللمّات يجب أن تكون لأربعة لاعبين",
@@ -62,6 +73,12 @@ object TarneebEngine {
                     "الطلب ${tb.bid} غير مسموح في هذا النظام",
                     "Bid ${tb.bid} is not allowed in this system",
                     "اختر طلبًا صالحًا", "Pick a valid bid")
+                if (tb.bid == 13 && rules.thirteenRequiresBiddingReached10 && !tb.auctionReachedTen) issues += issue(
+                    "BID13_NEEDS_TEN", "طلب ١٣ يتطلب وصول المزايدة إلى ١٠ أولًا", "A bid of 13 requires the auction to have reached 10 first",
+                    "أكّد وصول المزايدة إلى ١٠ أو صحّح الطلب", "Confirm that the auction reached 10 or correct the bid")
+                if (tb.sun && (tb.trumpSuit != null || rules.trumpMode != TrumpMode.BID_INCLUDES_SUIT_OR_SUN)) issues += issue(
+                    "SUN_CONFLICT", "الصن لا يجتمع مع حكم", "No-trump cannot name a trump suit",
+                    "صحّح اختيار الحكم", "Correct the trump selection")
                 if (tb.bidderSeat !in 0..3) issues += issue("SEAT_RANGE", "رقم مقعد غير صالح",
                     "Invalid seat number", "اختر لاعبًا من الأربعة", "Pick one of the four players")
                 when (rules.trumpMode) {

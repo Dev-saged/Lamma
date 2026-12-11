@@ -160,4 +160,5 @@
     <string name="score_kingdom_owner">صاحب المملكة: %1$s</string>
     <string name="score_previous">قبل الجولة: %1$s</string>
     <string name="score_no_decided_winner">الجلسة منتهية بلا فائز محسوم</string>
+    <string name="entry_reached_ten">المزايدة وصلت ١٠ قبل طلب ١٣</string>
 </resources>

@@ -75,6 +75,7 @@ data class TeamBid(
     val sun: Boolean = false,
     /** 1, 2 (double) or 4 (redouble). Egyptian only. */
     val multiplier: Int = 1,
+    val auctionReachedTen: Boolean = false,
 ) {
     val team: Int get() = bidderSeat % 2 // seats 0+2 vs 1+3
 }
@@ -90,6 +91,7 @@ data class TarneebRoundEntry(
     val tricks: List<Int>,
     /** The round was a redeal (min total bids not met): recorded, not scored. */
     val redeal: Boolean = false,
+    val recordedTrump: Suit? = null,
 ) {
     fun teamTricks(team: Int): Int =
         tricks.filterIndexed { i, _ -> i % 2 == team }.sum()
