@@ -150,4 +150,11 @@
     <string name="audio_import">Import ZIP pack</string>
     <string name="audio_remove">Remove pack</string>
     <string name="audio_error">Could not read the sound pack</string>
+    <string name="stats_all_games">All games</string>
+    <string name="stats_most_losses">Most losses: %1$s (%2$d)</string>
+    <string name="stats_worst_score">Lowest score: %1$d</string>
+    <string name="stats_partnerships">Partnerships</string>
+    <string name="stats_partnership_row">%1$s: %2$d wins in %3$d sessions</string>
+    <string name="stats_meetings">Head to head</string>
+    <string name="stats_meeting_row">%1$d meetings, %2$s won %3$d, %4$s won %5$d</string>
 </resources>

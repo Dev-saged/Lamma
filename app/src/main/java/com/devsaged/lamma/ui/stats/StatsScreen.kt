@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Card
+import androidx.compose.material3.FilterChip
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -47,6 +49,7 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
                 teamOfSeat = seats.teamOfSeat, totals = emptyList(),
                 completed = s.status == SessionStatus.COMPLETED.name,
                 winningTeam = s.winnerTeam, startedAtEpochMs = s.createdAt,
+                partnership = s.family == "TARNEEB" || s.gameKey.contains("PARTNERSHIP"),
             )
         }
     }
@@ -58,9 +61,11 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
         }
     }
 
-    val completed = withTotals.filter { it.completed }
-    val board = remember(withTotals) { StatsCalculator.leaderboard(withTotals) }
+    var gameFilter by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+    val completed = withTotals.filter { it.completed && (gameFilter == null || it.gameKey == gameFilter) }
+    val board = remember(completed) { StatsCalculator.leaderboard(completed) }
     val perGame = remember(withTotals) { StatsCalculator.perGame(withTotals) }
+    val partnerships = remember(completed) { StatsCalculator.partnerships(completed) }
     val recent = completed.firstOrNull()
     var trajectory by remember { androidx.compose.runtime.mutableStateOf(emptyList<List<Int>>()) }
     androidx.compose.runtime.LaunchedEffect(recent) {
@@ -77,6 +82,14 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
                 Column(Modifier.padding(14.dp)) {
                     Text(stringResource(R.string.stats_overview), style = MaterialTheme.typography.titleMedium)
                     Text(stringResource(R.string.stats_sessions_count, completed.size))
+                    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        FilterChip(gameFilter == null, { gameFilter = null }, { Text(stringResource(R.string.stats_all_games)) })
+                        perGame.keys.forEach { game ->
+                            val item = gameCatalog.firstOrNull { it.key == game }
+                            FilterChip(gameFilter == game, { gameFilter = game },
+                                { Text(item?.let { stringResource(it.titleRes) } ?: game) })
+                        }
+                    }
                     perGame.forEach { (game, count) ->
                         val g = gameCatalog.firstOrNull { it.key == game }
                         Text("• ${g?.let { stringResource(it.titleRes) } ?: game}: $count",
@@ -97,6 +110,51 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
                             Text(p.name, Modifier.weight(1f))
                             Text(stringResource(R.string.stats_w_l, p.wins, p.losses),
                                 style = MaterialTheme.typography.bodyMedium)
+                        }
+                    }
+                }
+            }
+            if (board.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        board.maxByOrNull { it.losses }?.takeIf { it.losses > 0 }?.let {
+                            Text(stringResource(R.string.stats_most_losses, it.name, it.losses))
+                        }
+                        board.mapNotNull { it.bestScore }.maxOrNull()?.let { Text(stringResource(R.string.stats_best_score, it)) }
+                        board.mapNotNull { it.worstScore }.minOrNull()?.let { Text(stringResource(R.string.stats_worst_score, it)) }
+                    }
+                }
+            }
+            if (partnerships.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.stats_partnerships), style = MaterialTheme.typography.titleMedium)
+                        partnerships.forEach {
+                            Text(stringResource(R.string.stats_partnership_row, it.names.joinToString(" / "), it.wins, it.played))
+                        }
+                    }
+                }
+            }
+            if (board.size >= 2) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(stringResource(R.string.stats_meetings), style = MaterialTheme.typography.titleMedium)
+                        var first by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                        var second by remember { androidx.compose.runtime.mutableStateOf<String?>(null) }
+                        repeat(2) { index ->
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                board.forEach { player ->
+                                    FilterChip(if (index == 0) first == player.name else second == player.name,
+                                        { if (index == 0) first = player.name else second = player.name },
+                                        { Text(player.name) }, enabled = player.name != (if (index == 0) second else first))
+                                }
+                            }
+                        }
+                        val a = first?.takeIf { value -> board.any { it.name == value } }
+                        val b = second?.takeIf { value -> board.any { it.name == value } }
+                        if (a != null && b != null) {
+                            val result = StatsCalculator.headToHead(completed, a, b)
+                            Text(stringResource(R.string.stats_meeting_row, result.meetings, a, result.aWins, b, result.bWins))
                         }
                     }
                 }

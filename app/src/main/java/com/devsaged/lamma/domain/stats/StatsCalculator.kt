@@ -12,6 +12,7 @@ object StatsCalculator {
         val completed: Boolean,
         val winningTeam: Int?,        // null for individual games / tie
         val startedAtEpochMs: Long,
+        val partnership: Boolean = false,
     )
 
     data class PlayerStats(
@@ -70,7 +71,7 @@ object StatsCalculator {
         for (s in sessions) {
             if (!s.completed) continue
             val ia = s.seats.indexOf(a); val ib = s.seats.indexOf(b)
-            if (ia < 0 || ib < 0) continue
+            if (ia < 0 || ib < 0 || (s.partnership && s.teamOfSeat[ia] == s.teamOfSeat[ib])) continue
             meetings++
             val winners = winnerSeats(s) ?: continue
             when {
@@ -90,9 +91,22 @@ object StatsCalculator {
         s.winningTeam?.let { team ->
             return s.teamOfSeat.indices.filter { s.teamOfSeat[it] == team }.toSet()
         }
+        if (s.partnership) return null
         val best = s.totals.maxOrNull() ?: return null
         return s.totals.indices.filter { s.totals[it] == best }.toSet()
     }
+
+    data class PartnershipStats(val names: List<String>, val played: Int, val wins: Int)
+
+    fun partnerships(sessions: List<SessionSummary>): List<PartnershipStats> = sessions
+        .filter { it.completed && it.partnership }
+        .flatMap { session -> session.teamOfSeat.distinct().map { team ->
+            session.teamOfSeat.indices.filter { session.teamOfSeat[it] == team }.map { session.seats[it] }.sorted() to
+                (session.winningTeam == team)
+        } }
+        .groupBy({ it.first }, { it.second })
+        .map { (players, results) -> PartnershipStats(players, results.size, results.count { it }) }
+        .sortedWith(compareByDescending<PartnershipStats> { it.wins }.thenByDescending { it.played })
 
     /** Round-by-round cumulative totals for the timeline chart of one session. */
     fun timeline(deltasPerRound: List<List<Int>>): List<List<Int>> {

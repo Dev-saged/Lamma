@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.material3.Card
@@ -80,17 +81,6 @@ fun HomeScreen(
         Column(
             Modifier.fillMaxSize().padding(padding).padding(horizontal = 16.dp),
         ) {
-            if (active.isNotEmpty()) {
-                Text(stringResource(R.string.home_active_sessions),
-                    style = MaterialTheme.typography.titleMedium)
-                Spacer(Modifier.height(8.dp))
-                active.take(2).forEach { s ->
-                    ActiveSessionCard(s, gameCatalog, onContinue)
-                    Spacer(Modifier.height(8.dp))
-                }
-            }
-            Text(stringResource(R.string.home_choose_game), style = MaterialTheme.typography.titleMedium)
-            Spacer(Modifier.height(8.dp))
             LazyVerticalGrid(
                 columns = GridCells.Fixed(2),
                 verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -98,6 +88,17 @@ fun HomeScreen(
                 contentPadding = PaddingValues(bottom = 16.dp),
                 modifier = Modifier.weight(1f),
             ) {
+                if (active.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(R.string.home_active_sessions), style = MaterialTheme.typography.titleMedium)
+                    }
+                    items(active, key = { "session-${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { session ->
+                        ActiveSessionCard(session, gameCatalog, onContinue)
+                    }
+                }
+                item(span = { GridItemSpan(maxLineSpan) }) {
+                    Text(stringResource(R.string.home_choose_game), style = MaterialTheme.typography.titleMedium)
+                }
                 items(gameCatalog, key = { it.key }) { g ->
                     GameCard(g, onNewSession)
                 }
