@@ -99,6 +99,7 @@ class BackupRepository(private val context: Context, private val db: LammaDataba
         require(backup.players.all { it.name.isNotBlank() })
         val repo = GameRepository(db)
         val sessions = backup.sessions.associateBy { it.id }
+        require(backup.rounds.size <= 50_000)
         require(sessions.size == backup.sessions.size && sessions.keys.all { it > 0 })
         for (session in backup.sessions) {
             repo.seatsOf(session)
@@ -111,20 +112,65 @@ class BackupRepository(private val context: Context, private val db: LammaDataba
                 else -> throw IllegalArgumentException("Unknown game family")
             }
         }
+        val journal = com.devsaged.lamma.domain.session.RoundJournal<RoundEntity>({ it.seq }, { it.undoesSeq }, { it.kind })
         for ((id, rounds) in backup.rounds.groupBy { it.sessionId }) {
-            require(id in sessions)
+            val session = requireNotNull(sessions[id])
             val ordered = rounds.sortedBy { it.seq }
-            val seen = mutableSetOf<Int>()
+            val seen = mutableMapOf<Int, Pair<String, List<Int>>>()
+            val trix = if (session.family == "TRIX") repo.trixRulesOf(session) else null
+            val tarneeb = if (session.family == "TARNEEB") repo.tarneebRulesOf(session) else null
+            val sums = LongArray(4)
+            var openingCount = 0
             for (round in ordered) {
                 require(round.seq > 0 && round.seq !in seen)
-                require(round.undoesSeq == null || round.undoesSeq in seen)
                 val deltas = json.decodeFromString<List<Int>>(round.deltasJson)
                 require(deltas.size == 4 && deltas.all { it in -1_000_000..1_000_000 })
                 when (round.kind) {
-                    "trix_deal" -> json.decodeFromString<com.devsaged.lamma.domain.trix.TrixDealEntry>(requireNotNull(round.payloadJson))
-                    "tarneeb_round" -> json.decodeFromString<com.devsaged.lamma.domain.tarneeb.TarneebRoundEntry>(requireNotNull(round.payloadJson))
+                    "opening_balance" -> require(++openingCount == 1 && round.undoesSeq == null &&
+                        round.payloadJson == null && round.seq == ordered.first().seq)
+                    "trix_deal" -> {
+                        require(trix != null && round.undoesSeq == null)
+                        val deal = json.decodeFromString<com.devsaged.lamma.domain.trix.TrixDealEntry>(requireNotNull(round.payloadJson))
+                        val state = com.devsaged.lamma.domain.trix.TrixGameState(trix, session.kingdomOwnerSeat)
+                        require(com.devsaged.lamma.domain.trix.TrixEngine.validate(state, deal).issues.none { it.code != "FIXED_ORDER" })
+                        require(com.devsaged.lamma.domain.trix.TrixEngine.score(trix, deal).perSeat == deltas)
+                    }
+                    "tarneeb_round" -> {
+                        require(tarneeb != null && round.undoesSeq == null)
+                        val roundEntry = json.decodeFromString<com.devsaged.lamma.domain.tarneeb.TarneebRoundEntry>(requireNotNull(round.payloadJson))
+                        require(com.devsaged.lamma.domain.tarneeb.TarneebEngine.validate(tarneeb, roundEntry).isValid)
+                        require(com.devsaged.lamma.domain.tarneeb.TarneebEngine.score(tarneeb, roundEntry).perSeat == deltas)
+                    }
+                    "undo:trix_deal", "undo:tarneeb_round", "correction_revert", "redo" -> {
+                        require(round.payloadJson == null)
+                        val (targetKind, targetDeltas) = requireNotNull(seen[round.undoesSeq])
+                        val expectedTarget = when (round.kind) {
+                            "redo" -> targetKind.startsWith("undo:")
+                            "correction_revert" -> targetKind in setOf("trix_deal", "tarneeb_round")
+                            else -> targetKind == round.kind.removePrefix("undo:")
+                        }
+                        require(expectedTarget && deltas == targetDeltas.map { -it })
+                    }
+                    else -> throw IllegalArgumentException("Unknown journal event")
                 }
-                seen.add(round.seq)
+                for (seat in 0..3) sums[seat] += deltas[seat].toLong()
+                seen[round.seq] = round.kind to deltas
+            }
+            val effective = journal.active(ordered).filter { it.undoesSeq == null }
+            val effectiveSums = LongArray(4)
+            for (round in effective) {
+                val delta = seen.getValue(round.seq).second
+                for (seat in 0..3) effectiveSums[seat] += delta[seat].toLong()
+            }
+            require(sums.contentEquals(effectiveSums) && sums.all { it in -10_000_000L..10_000_000L })
+            if (trix != null) {
+                var state = com.devsaged.lamma.domain.trix.TrixGameState(trix, session.kingdomOwnerSeat)
+                for (round in effective.filter { it.kind == "trix_deal" }) {
+                    val entry = json.decodeFromString<com.devsaged.lamma.domain.trix.TrixDealEntry>(requireNotNull(round.payloadJson))
+                    require(com.devsaged.lamma.domain.trix.TrixEngine.validate(state, entry).isValid)
+                    state = com.devsaged.lamma.domain.trix.TrixEngine.advance(state, entry,
+                        com.devsaged.lamma.domain.model.ScoreDelta(seen.getValue(round.seq).second))
+                }
             }
         }
     }

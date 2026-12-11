@@ -96,6 +96,14 @@ class PersistenceRuntimeTest {
                 assertTrue(destRepo.correctTrix(restored, entry, historyVersion, first.seq).isValid)
                 assertEquals(listOf(-150, -60, -45, -15), destRepo.totals(restored.id))
                 assertEquals(2, destRepo.effectiveRounds(restored.id).size)
+                val format = kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
+                val snapshot = format.decodeFromString(BackupRepository.BackupFile.serializer(), file.readText())
+                val tampered = snapshot.copy(rounds = snapshot.rounds.mapIndexed { index, row ->
+                    if (index == 0) row.copy(deltasJson = "[0,0,0,0]") else row
+                })
+                file.writeText(format.encodeToString(BackupRepository.BackupFile.serializer(), tampered))
+                assertTrue(importer.restore(file) is BackupRepository.RestoreResult.NotABackup)
+                assertEquals(2, dest.sessions().all().size)
                 file.writeText("{\"format\":\"lamma-backup\"}")
                 assertTrue(importer.restore(file) is BackupRepository.RestoreResult.NotABackup)
                 assertEquals(2, dest.sessions().all().size)
