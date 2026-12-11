@@ -190,4 +190,6 @@
     <string name="setup_round_invalid">أدخل رقم جولة بين ١ و٩٩٩.</string>
     <string name="setup_choose_kingdom">المملكة الحالية</string>
     <string name="setup_played_contracts">العقود الملعوبة بالمملكة الحالية</string>
+    <string name="entry_out_of_call">خارج الطلب: عنده ٩ ورقات أو أكثر من نفس النوع</string>
+    <string name="setup_masrawy_reference">المصراوي هنا بنسخة دنانير: التمرير نهائي و٩ ورقات أو أكثر من نفس النوع تُخرج اللاعب من المزايدة.</string>
 </resources>

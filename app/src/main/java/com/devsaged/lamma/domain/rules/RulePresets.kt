@@ -93,7 +93,7 @@ object RulePresets {
         defendersScoreTricksWhenBroken = true,
         doubleRedoubleEnabled = true,
         outOfCallEnabled = true,
-        dakakRuleEnabled = true,
+        dakakRuleEnabled = false,
         failedBid13UsesKabootValue = true,
     )
 

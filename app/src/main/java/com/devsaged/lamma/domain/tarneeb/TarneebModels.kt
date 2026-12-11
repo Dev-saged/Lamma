@@ -93,6 +93,7 @@ data class TarneebRoundEntry(
     val redeal: Boolean = false,
     val recordedTrump: Suit? = null,
     val auction: List<AuctionCall> = emptyList(),
+    val outOfCallSeats: Set<Int> = emptySet(),
 ) {
     fun teamTricks(team: Int): Int =
         tricks.filterIndexed { i, _ -> i % 2 == team }.sum()

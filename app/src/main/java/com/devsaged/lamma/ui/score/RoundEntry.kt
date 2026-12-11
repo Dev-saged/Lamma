@@ -209,6 +209,7 @@ fun TarneebRoundDialog(
     var teamBid by remember { mutableStateOf(initial?.teamBid?.bid?.toString().orEmpty()) }
     var trumpSuit by remember { mutableStateOf(initial?.teamBid?.trumpSuit ?: Suit.HEARTS) }
     var sun by remember { mutableStateOf(initial?.teamBid?.sun == true) }
+    val outOfCall = remember { mutableStateListOf(*initial?.outOfCallSeats.orEmpty().toTypedArray()) }
     val auction = remember { mutableStateListOf(*initial?.auction.orEmpty().toTypedArray()) }
     var captureAuction by remember { mutableStateOf(auction.isNotEmpty()) }
     var reachedTen by remember { mutableStateOf(initial?.teamBid?.auctionReachedTen == true) }
@@ -237,6 +238,14 @@ fun TarneebRoundDialog(
                         }
                     } else {
                         SectionLabel(stringResource(R.string.entry_winning_bid))
+                        if (rules.outOfCallEnabled) {
+                            Text(stringResource(R.string.entry_out_of_call))
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                seats.forEachIndexed { seat, name -> FilterChip(seat in outOfCall, {
+                                    if (seat in outOfCall) outOfCall.remove(seat) else outOfCall.add(seat)
+                                }, { Text(name) }) }
+                            }
+                        }
                         SeatPicker(stringResource(R.string.entry_bidder), seats, bidderSeat) { bidderSeat = it }
                         OutlinedTextField(
                             value = teamBid,
@@ -295,6 +304,7 @@ fun TarneebRoundDialog(
                         ),
                         tricks = tricksInt,
                         auction = if (captureAuction) auction.toList() else emptyList(),
+                        outOfCallSeats = outOfCall.toSet(),
                     )
                 }
                 onSave(entry)

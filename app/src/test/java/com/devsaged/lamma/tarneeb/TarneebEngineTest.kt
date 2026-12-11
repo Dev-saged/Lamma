@@ -224,4 +224,12 @@ class TarneebEngineTest {
         val round = TarneebRoundEntry(teamBid = TeamBid(0, 9, Suit.HEARTS), tricks = listOf(4, 3, 4, 2))
         assertEquals(listOf(-12, 5, -12, 5), TarneebEngine.score(custom, round).perSeat)
     }
+    @Test fun `Masrawy excludes out-of-call bidders but still counts their team's tricks`() {
+        val round = TarneebRoundEntry(teamBid = TeamBid(0, 7, Suit.HEARTS), tricks = listOf(5, 2, 3, 3))
+        val valid = round.copy(outOfCallSeats = setOf(2))
+        assertTrue(TarneebEngine.validate(egyptian, valid).isValid)
+        assertEquals(listOf(8, 0, 8, 0), TarneebEngine.score(egyptian, valid).perSeat)
+        assertFalse(TarneebEngine.validate(egyptian, round.copy(outOfCallSeats = setOf(0))).isValid)
+        assertFalse(TarneebEngine.validate(classic, valid).isValid)
+    }
 }

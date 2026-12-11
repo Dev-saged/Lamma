@@ -15,6 +15,12 @@ object TarneebEngine {
     fun validate(rules: TarneebRules, entry: TarneebRoundEntry): ValidationResult {
         val issues = mutableListOf<ValidationIssue>()
 
+        if (entry.outOfCallSeats.isNotEmpty() && (!rules.outOfCallEnabled ||
+                entry.outOfCallSeats.any { it !in 0..3 } || entry.teamBid?.bidderSeat in entry.outOfCallSeats ||
+                entry.auction.any { it.seat in entry.outOfCallSeats })) issues += issue(
+            "OUT_OF_CALL_CONFLICT", "المزايدة تشمل لاعبًا خارج الطلب", "An out-of-call player appears in the auction",
+            "راجع اللاعبين خارج الطلب وسجل المزايدة", "Check out-of-call seats and the auction history")
+
         if (entry.redeal) {
             val bids = entry.bids
             val min = rules.minTotalBids

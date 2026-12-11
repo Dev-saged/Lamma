@@ -225,6 +225,9 @@ fun SessionSetupScreen(
                         }
                     }
                 }
+                if (baseGameKey == "TARNEEB_EGYPTIAN" || customBase?.systemName == "EGYPTIAN") {
+                    Text(stringResource(R.string.setup_masrawy_reference), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
                 RuleNumber(firstRound, { firstRound = it }, R.string.setup_starting_round)
                 OutlinedTextField(
                     value = tarneebTarget,

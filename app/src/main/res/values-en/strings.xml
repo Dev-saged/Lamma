@@ -190,4 +190,6 @@
     <string name="setup_round_invalid">Enter a round number between 1 and 999.</string>
     <string name="setup_choose_kingdom">Current kingdom</string>
     <string name="setup_played_contracts">Contracts already played in this kingdom</string>
+    <string name="entry_out_of_call">Out of call: 9 or more cards of one suit</string>
+    <string name="setup_masrawy_reference">This Masrawy preset follows Dananeer: a pass is final, and 9 or more cards of one suit excludes that player from the auction.</string>
 </resources>
