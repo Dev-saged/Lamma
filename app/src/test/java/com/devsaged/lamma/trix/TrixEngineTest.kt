@@ -192,4 +192,11 @@ class TrixEngineTest {
         }
         assertEquals(0, s.totals.sum())
     }
+    @Test fun `doubled custom contract keeps nominal score and rejects out of range holder`() {
+        val custom = rules.copy(kingPenalty = -60)
+        val entry = TrixDealEntry(setOf(TrixContract.KING_OF_HEARTS), king = KingResult(1, true, 0))
+        assertTrue(TrixEngine.validate(state(custom), entry).isValid)
+        assertEquals(listOf(60, -120, 0, 0), TrixEngine.score(custom, entry).perSeat)
+        assertFalse(TrixEngine.validate(state(custom), entry.copy(king = KingResult(1, true, 4))).isValid)
+    }
 }

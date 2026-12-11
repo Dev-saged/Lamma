@@ -71,7 +71,7 @@ object TrixEngine {
         }
 
         fun checkDoubledCard(holder: Int?, taker: Int, selfTook: Boolean, selfLed: Boolean, leader: Int?) {
-            val valid = holder in 0..3 && taker in 0..3 && selfTook == (holder == taker) &&
+            val valid = holder != null && holder in 0..3 && taker in 0..3 && selfTook == (holder == taker) &&
                 (!selfLed || selfTook) && (leader == null || leader in 0..3) &&
                 (!selfTook || selfLed || (leader != null && leader != holder))
             if (!valid) issues += issue("DOUBLE_CONFLICT", "تفاصيل التدبيل متعارضة",
