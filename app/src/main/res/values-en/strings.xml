@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">LAMMA</string>
+    <string name="app_tagline">Trix and Tarneeb scoring, no pen and paper</string>
+
+    <string name="game_trix_normal">Trix</string>
+    <string name="game_trix_normal_desc">Four kingdoms, five contracts, every player alone</string>
+    <string name="game_trix_complex">Trix Complex</string>
+    <string name="game_trix_complex_desc">Merge the four contracts into fewer deals</string>
+    <string name="game_trix_partnership">Trix Partnership</string>
+    <string name="game_trix_partnership_desc">Two facing teams, shared totals</string>
+    <string name="game_trix_complex_partnership">Trix Complex Partnership</string>
+    <string name="game_trix_complex_partnership_desc">Complex mode in facing teams</string>
+    <string name="game_tarneeb_classic">Classic Tarneeb</string>
+    <string name="game_tarneeb_classic_desc">Team auction from 7, bidder picks trump</string>
+    <string name="game_tarneeb_syrian41">Syrian Tarneeb 41</string>
+    <string name="game_tarneeb_syrian41_desc">Individual bids, win at 41 with partner above zero</string>
+    <string name="game_tarneeb_egyptian">Egyptian Tarneeb</string>
+    <string name="game_tarneeb_egyptian_desc">Bids name suit or Sun, double and redouble</string>
+    <string name="game_tarneeb_400">Tarneeb 400</string>
+    <string name="game_tarneeb_400_desc">Individual bids, hearts trump, 13 decides the game</string>
+    <string name="game_tarneeb_custom">Custom System</string>
+    <string name="game_tarneeb_custom_desc">Your house rules: tune every value</string>
+
+    <string name="home_active_sessions">Open sessions</string>
+    <string name="home_tap_to_continue">Tap to continue where you stopped</string>
+    <string name="home_choose_game">New session</string>
+
+    <string name="nav_stats">Statistics</string>
+    <string name="nav_players">Players</string>
+    <string name="nav_settings">Settings</string>
+
+    <string name="setup_players">The four players</string>
+    <string name="setup_player_n">Player %1$d</string>
+    <string name="setup_teams">Teams</string>
+    <string name="setup_teams_hint">Facing players are partners: %1$s with %2$s against %3$s with %4$s</string>
+    <string name="setup_kingdom_owner">First kingdom owner (holds the 7 of hearts)</string>
+    <string name="setup_trix_doubling">Doubling (King of Hearts and Queens)</string>
+    <string name="setup_target_score">Target score to win</string>
+    <string name="setup_starting_score">Starting score per player</string>
+    <string name="setup_starting_score_hint">Zero means a normal start</string>
+    <string name="setup_names_required">Enter four different names to start</string>
+
+    <string name="action_back">Back</string>
+    <string name="action_start_session">Start session</string>
+    <string name="action_save">Save</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="action_undo">Undo</string>
+    <string name="action_log">Log</string>
+    <string name="action_new_round">New round</string>
+    <string name="action_finish_session">Finish session</string>
+    <string name="action_home">Home</string>
+    <string name="action_close">Close</string>
+    <string name="action_add">Add</string>
+    <string name="action_delete">Delete</string>
+
+    <string name="score_kingdom_round">Kingdom %1$d · Deal %2$d</string>
+    <string name="score_round_n">Round %1$d</string>
+    <string name="score_winner_team">Winner: %1$s</string>
+    <string name="score_winner_player">Winner: %1$s</string>
+
+    <string name="entry_new_deal">New Trix deal</string>
+    <string name="entry_new_round">New Tarneeb round</string>
+    <string name="entry_choose_contract">Contract</string>
+    <string name="contract_king">King of Hearts</string>
+    <string name="contract_dinari">Diamonds</string>
+    <string name="contract_banat">Queens</string>
+    <string name="contract_ltoosh">Tricks (Ltoosh)</string>
+    <string name="contract_trix">Trix</string>
+    <string name="entry_king_taker">Who took the king?</string>
+    <string name="entry_doubled">Doubled</string>
+    <string name="entry_king_holder">Who held it?</string>
+    <string name="entry_trix_order">Finish order</string>
+    <string name="entry_trix_place">Place %1$d</string>
+    <string name="entry_bids">Players\' bids</string>
+    <string name="entry_min_total">Bids must total at least %1$d</string>
+    <string name="entry_winning_bid">Winning bid</string>
+    <string name="entry_bidder">Bidder</string>
+    <string name="entry_bid_value">Bid</string>
+    <string name="entry_trump">Trump</string>
+    <string name="entry_sun">Sun (no trump)</string>
+    <string name="entry_multiplier">Multiplier</string>
+    <string name="entry_tricks">Tricks</string>
+    <string name="entry_redeal">Redeal (bid total too low)</string>
+
+    <string name="suit_clubs">Clubs</string>
+    <string name="suit_diamonds">Diamonds</string>
+    <string name="suit_hearts">Hearts</string>
+    <string name="suit_spades">Spades</string>
+
+    <string name="log_title">Round log</string>
+
+    <string name="stats_overview">Overview</string>
+    <string name="stats_sessions_count">Completed sessions: %1$d</string>
+    <string name="stats_leaderboard">Leaderboard</string>
+    <string name="stats_empty">No completed sessions yet</string>
+    <string name="stats_w_l">Won %1$d · Lost %2$d</string>
+    <string name="stats_best">Most wins: %1$s</string>
+    <string name="stats_best_score">Best score: %1$d</string>
+
+    <string name="settings_language">Language</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_en">English</string>
+    <string name="settings_theme">Theme</string>
+    <string name="theme_system">System</string>
+    <string name="theme_light">Light</string>
+    <string name="theme_dark">Dark</string>
+    <string name="settings_commentary">Voice commentary</string>
+    <string name="commentary_off">Off</string>
+    <string name="commentary_light">Light</string>
+    <string name="commentary_heavy">Heavy banter</string>
+    <string name="settings_volume">Volume</string>
+    <string name="settings_about">About</string>
+    <string name="settings_version">Version %1$s</string>
+    <string name="settings_offline_note">Works fully offline. Your data stays on your device.</string>
+
+    <string name="players_new">New player name</string>
+</resources>

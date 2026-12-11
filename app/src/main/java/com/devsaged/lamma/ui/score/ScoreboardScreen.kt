@@ -1,0 +1,245 @@
+package com.devsaged.lamma.ui.score
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.ViewModelProvider
+import androidx.lifecycle.viewmodel.CreationExtras
+import com.devsaged.lamma.LammaApp
+import com.devsaged.lamma.R
+import com.devsaged.lamma.domain.model.GameFamily
+import com.devsaged.lamma.ui.home.gameCatalog
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun ScoreboardScreen(
+    app: LammaApp,
+    sessionId: Long,
+    onBack: () -> Unit,
+    onHome: () -> Unit,
+) {
+    val vm: ScoreViewModel = viewModel(factory = object : ViewModelProvider.Factory {
+        override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
+            @Suppress("UNCHECKED_CAST")
+            return ScoreViewModel(app.gameRepository, sessionId) as T
+        }
+    })
+    val ui by vm.state.collectAsState()
+    var showEntry by remember { mutableStateOf(false) }
+    var showLog by remember { mutableStateOf(false) }
+
+    val session = ui.session
+    val seats = ui.seats
+
+    Scaffold(
+        topBar = {
+            TopAppBar(title = {
+                val game = gameCatalog.firstOrNull { session?.gameKey == it.key }
+                Column {
+                    Text(game?.let { stringResource(it.titleRes) } ?: (session?.gameKey ?: ""))
+                    session?.let {
+                        Text(roundLabel(ui), style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                }
+            })
+        },
+    ) { padding ->
+        if (ui.loading || session == null || seats == null) {
+            Column(Modifier.fillMaxSize().padding(padding)) { }
+            return@Scaffold
+        }
+        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
+            // Standings
+            val standings = ui.totals.indices.sortedByDescending { ui.totals[it] }
+            val leader = standings.first()
+            val last = standings.last()
+            seats.seats.forEachIndexed { seat, name ->
+                val isLeader = seat == leader && ui.totals[leader] != ui.totals[last]
+                val isLast = seat == last && ui.totals[leader] != ui.totals[last]
+                PlayerScoreRow(
+                    name = name,
+                    total = ui.totals[seat],
+                    rank = standings.indexOf(seat) + 1,
+                    highlight = when {
+                        isLeader -> RowHighlight.LEADER
+                        isLast -> RowHighlight.LAST
+                        else -> RowHighlight.NONE
+                    },
+                )
+                Spacer(Modifier.height(6.dp))
+            }
+            if (ui.completed) {
+                Card(colors = CardDefaults.cardColors(
+                    containerColor = MaterialTheme.colorScheme.primaryContainer),
+                    modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        winnerText(ui),
+                        Modifier.padding(14.dp),
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                }
+                Spacer(Modifier.height(8.dp))
+            }
+            Spacer(Modifier.weight(1f))
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                OutlinedButton(onClick = { vm.undo() }, enabled = ui.rounds.isNotEmpty(),
+                    modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.action_undo))
+                }
+                OutlinedButton(onClick = { showLog = true }, modifier = Modifier.weight(1f)) {
+                    Text(stringResource(R.string.action_log))
+                }
+                if (!ui.completed) {
+                    Button(onClick = { showEntry = true }, modifier = Modifier.weight(1.4f)) {
+                        Text(stringResource(R.string.action_new_round))
+                    }
+                } else {
+                    Button(onClick = onHome, modifier = Modifier.weight(1.4f)) {
+                        Text(stringResource(R.string.action_home))
+                    }
+                }
+            }
+            if (!ui.completed) {
+                Spacer(Modifier.height(8.dp))
+                OutlinedButton(onClick = { vm.finish() }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.action_finish_session))
+                }
+            }
+        }
+    }
+
+    if (showEntry && seats != null && session != null) {
+        if (session.family == GameFamily.TRIX.name) {
+            TrixDealDialog(
+                seats = seats.seats,
+                state = ui.trixState!!,
+                onDismiss = { showEntry = false },
+                onSave = { entry ->
+                    vm.recordTrix(entry) { ok -> if (ok) showEntry = false }
+                },
+                validation = ui.lastValidation,
+            )
+        } else {
+            TarneebRoundDialog(
+                seats = seats.seats,
+                rules = ui.tarneebRules!!,
+                onDismiss = { showEntry = false },
+                onSave = { entry ->
+                    vm.recordTarneeb(entry) { ok -> if (ok) showEntry = false }
+                },
+                validation = ui.lastValidation,
+            )
+        }
+    }
+    if (showLog) {
+        RoundLogDialog(ui = ui, seats = seats, onDismiss = { showLog = false })
+    }
+}
+
+enum class RowHighlight { NONE, LEADER, LAST }
+
+@Composable
+fun PlayerScoreRow(name: String, total: Int, rank: Int, highlight: RowHighlight) {
+    val colors = when (highlight) {
+        RowHighlight.LEADER -> CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.primaryContainer)
+        RowHighlight.LAST -> CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.errorContainer)
+        RowHighlight.NONE -> CardDefaults.cardColors()
+    }
+    Card(colors = colors, modifier = Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 10.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            Text("$rank", style = MaterialTheme.typography.titleMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 12.dp))
+            Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Text(formatScore(total), style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+fun formatScore(v: Int): String = if (v > 0) "+$v" else "$v"
+
+@Composable
+fun roundLabel(ui: ScoreUiState): String {
+    val s = ui.session ?: return ""
+    return if (s.family == GameFamily.TRIX.name) {
+        val st = ui.trixState ?: return ""
+        stringResource(R.string.score_kingdom_round,
+            st.completedKingdoms + 1, st.playedContracts.size + 1)
+    } else {
+        stringResource(R.string.score_round_n, ui.rounds.count { it.kind == "tarneeb_round" } + 1)
+    }
+}
+
+@Composable
+fun winnerText(ui: ScoreUiState): String {
+    val seats = ui.seats ?: return ""
+    val team = ui.winnerTeam
+    return if (team != null) {
+        val names = seats.teamOfSeat.indices.filter { seats.teamOfSeat[it] == team }
+            .joinToString(" · ") { seats.seats[it] }
+        stringResource(R.string.score_winner_team, names)
+    } else {
+        val top = ui.totals.indices.maxByOrNull { ui.totals[it] } ?: 0
+        stringResource(R.string.score_winner_player, seats.seats[top])
+    }
+}
+
+@Composable
+fun RoundLogDialog(ui: ScoreUiState, seats: com.devsaged.lamma.domain.model.SeatAssignment?, onDismiss: () -> Unit) {
+    androidx.compose.material3.AlertDialog(
+        onDismissRequest = onDismiss,
+        confirmButton = {
+            OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
+        },
+        title = { Text(stringResource(R.string.log_title)) },
+        text = {
+            LazyColumn(Modifier.height(320.dp)) {
+                items(ui.rounds.reversed()) { r ->
+                    Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
+                        Text("#${r.seq} · ${r.kind}", style = MaterialTheme.typography.labelMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val deltas = r.deltasJson.removePrefix("[").removeSuffix("]")
+                        Text(deltas, style = MaterialTheme.typography.bodyMedium)
+                    }
+                    HorizontalDivider()
+                }
+            }
+        },
+    )
+}

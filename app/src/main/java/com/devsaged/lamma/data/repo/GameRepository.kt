@@ -1,0 +1,162 @@
+package com.devsaged.lamma.data.repo
+
+import com.devsaged.lamma.data.db.LammaDatabase
+import com.devsaged.lamma.data.db.RoundEntity
+import com.devsaged.lamma.data.db.SessionEntity
+import com.devsaged.lamma.domain.model.GameFamily
+import com.devsaged.lamma.domain.model.ScoreDelta
+import com.devsaged.lamma.domain.model.SeatAssignment
+import com.devsaged.lamma.domain.model.SessionStatus
+import com.devsaged.lamma.domain.tarneeb.TarneebEngine
+import com.devsaged.lamma.domain.tarneeb.TarneebRoundEntry
+import com.devsaged.lamma.domain.tarneeb.TarneebRules
+import com.devsaged.lamma.domain.trix.TrixDealEntry
+import com.devsaged.lamma.domain.trix.TrixEngine
+import com.devsaged.lamma.domain.trix.TrixGameState
+import com.devsaged.lamma.domain.trix.TrixRules
+import com.devsaged.lamma.domain.validation.ValidationResult
+import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.Json
+
+/**
+ * Single entry point for session lifecycle and scoring.
+ * The persisted round rows are the authoritative event log: totals are always
+ * derived by folding them, so undo and corrections can never corrupt state.
+ * An invalid entry is rejected by the owning engine and never saved.
+ */
+class GameRepository(private val db: LammaDatabase) {
+
+    val json = Json { ignoreUnknownKeys = true; encodeDefaults = true }
+
+    fun observeSessions(): Flow<List<SessionEntity>> = db.sessions().observeAll()
+    suspend fun session(id: Long): SessionEntity? = db.sessions().byId(id)
+    suspend fun latestActive(): SessionEntity? = db.sessions().latestActive()
+    suspend fun rounds(sessionId: Long): List<RoundEntity> = db.rounds().forSession(sessionId)
+
+    suspend fun createSession(
+        gameKey: String,
+        family: GameFamily,
+        rulesJson: String,
+        seats: SeatAssignment,
+        kingdomOwnerSeat: Int = 0,
+        now: Long = System.currentTimeMillis(),
+    ): Long = db.sessions().insert(
+        SessionEntity(
+            gameKey = gameKey, family = family.name, rulesJson = rulesJson,
+            seatsJson = json.encodeToString(SeatAssignment.serializer(), seats),
+            status = SessionStatus.ACTIVE.name, kingdomOwnerSeat = kingdomOwnerSeat,
+            createdAt = now, updatedAt = now,
+        )
+    )
+
+    fun seatsOf(session: SessionEntity): SeatAssignment =
+        json.decodeFromString(SeatAssignment.serializer(), session.seatsJson)
+
+    fun trixRulesOf(session: SessionEntity): TrixRules =
+        json.decodeFromString(TrixRules.serializer(), session.rulesJson)
+
+    fun tarneebRulesOf(session: SessionEntity): TarneebRules =
+        json.decodeFromString(TarneebRules.serializer(), session.rulesJson)
+
+    /** Running per-seat totals, folded from every persisted row. */
+    suspend fun totals(sessionId: Long): List<Int> {
+        val t = IntArray(4)
+        rounds(sessionId).forEach { r ->
+            val d: List<Int> = json.decodeFromString(r.deltasJson)
+            d.forEachIndexed { i, v -> t[i] += v }
+        }
+        return t.toList()
+    }
+
+    /** Current Trix game state, folded from the session's scored deals. */
+    suspend fun trixState(session: SessionEntity): TrixGameState {
+        val rules = trixRulesOf(session)
+        var state = TrixGameState(rules, session.kingdomOwnerSeat)
+        rounds(session.id)
+            .filter { it.kind == "trix_deal" }
+            .forEach { row ->
+                val entry = json.decodeFromString(TrixDealEntry.serializer(), row.payloadJson!!)
+                state = TrixEngine.advance(state, entry, TrixEngine.score(rules, entry))
+            }
+        return state
+    }
+
+    suspend fun recordTrixDeal(session: SessionEntity, entry: TrixDealEntry): ValidationResult {
+        val rules = trixRulesOf(session)
+        val state = trixState(session)
+        val result = TrixEngine.validate(state, entry)
+        if (!result.isValid) return result
+        val delta = TrixEngine.score(rules, entry)
+        append(session, "trix_deal", json.encodeToString(TrixDealEntry.serializer(), entry), delta.perSeat)
+        if (TrixEngine.advance(state, entry, delta).isGameOver) {
+            completeSession(session.id, TrixEngine.winningTeam(rules, seatsOf(session).teamOfSeat,
+                TrixEngine.advance(state, entry, delta).totals))
+        }
+        return result
+    }
+
+    suspend fun recordTarneebRound(session: SessionEntity, entry: TarneebRoundEntry): ValidationResult {
+        val rules = tarneebRulesOf(session)
+        val result = TarneebEngine.validate(rules, entry)
+        if (!result.isValid) return result
+        val delta = TarneebEngine.score(rules, entry)
+        append(session, "tarneeb_round", json.encodeToString(TarneebRoundEntry.serializer(), entry), delta.perSeat)
+        val winner = TarneebEngine.winner(rules, entry, totals(session.id))
+        if (winner != null) completeSession(session.id, winner)
+        return result
+    }
+
+    /** Undo the latest scored row by appending its inverse. Audit trail preserved. */
+    suspend fun undo(session: SessionEntity): Boolean {
+        val last = rounds(session.id).lastOrNull { it.undoesSeq == null && it.kind != "redeal_marker" }
+            ?: return false
+        val deltas: List<Int> = json.decodeFromString(last.deltasJson)
+        append(session, "undo:" + last.kind, null, deltas.map { -it }, undoesSeq = last.seq)
+        return true
+    }
+
+    /**
+     * Correct a past round: appends the inverse of the old row and its replacement.
+     * Nothing is deleted; the full history stays in the log.
+     */
+    suspend fun correctRound(session: SessionEntity, targetSeq: Int, newKind: String,
+                             newPayload: String, newDelta: ScoreDelta, note: String): Boolean {
+        val target = rounds(session.id).firstOrNull { it.seq == targetSeq && it.undoesSeq == null }
+            ?: return false
+        val old: List<Int> = json.decodeFromString(target.deltasJson)
+        append(session, "correct-revert:" + target.kind, null, old.map { -it },
+            undoesSeq = target.seq, note = note)
+        append(session, newKind, newPayload, newDelta.perSeat, note = note)
+        return true
+    }
+
+    /** Opening balance for a session that starts from a non-zero point. */
+    suspend fun recordOpeningBalance(session: SessionEntity, perSeat: List<Int>) {
+        append(session, "opening_balance", null, perSeat, note = "opening")
+    }
+
+    suspend fun completeSession(sessionId: Long, winnerTeam: Int?) {
+        db.sessions().byId(sessionId)?.let {
+            db.sessions().update(it.copy(status = SessionStatus.COMPLETED.name,
+                winnerTeam = winnerTeam, updatedAt = System.currentTimeMillis()))
+        }
+    }
+
+    suspend fun deleteSession(sessionId: Long) {
+        db.rounds().deleteForSession(sessionId)
+        db.sessions().delete(sessionId)
+    }
+
+    private suspend fun append(
+        session: SessionEntity, kind: String, payload: String?, deltas: List<Int>,
+        undoesSeq: Int? = null, note: String = "",
+    ) {
+        val seq = db.rounds().maxSeq(session.id) + 1
+        db.rounds().insert(
+            RoundEntity(sessionId = session.id, seq = seq, kind = kind, payloadJson = payload,
+                deltasJson = json.encodeToString(deltas), undoesSeq = undoesSeq, note = note,
+                createdAt = System.currentTimeMillis())
+        )
+        db.sessions().update(session.copy(updatedAt = System.currentTimeMillis()))
+    }
+}

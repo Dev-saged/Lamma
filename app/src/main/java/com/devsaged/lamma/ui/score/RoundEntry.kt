@@ -1,0 +1,327 @@
+package com.devsaged.lamma.ui.score
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Switch
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import com.devsaged.lamma.R
+import com.devsaged.lamma.domain.tarneeb.Suit
+import com.devsaged.lamma.domain.tarneeb.TarneebRoundEntry
+import com.devsaged.lamma.domain.tarneeb.TarneebRules
+import com.devsaged.lamma.domain.tarneeb.TeamBid
+import com.devsaged.lamma.domain.tarneeb.TrumpMode
+import com.devsaged.lamma.domain.trix.TrixContract
+import com.devsaged.lamma.domain.trix.TrixDealEntry
+import com.devsaged.lamma.domain.trix.TrixGameState
+import com.devsaged.lamma.domain.trix.KingResult
+import com.devsaged.lamma.domain.validation.ValidationResult
+
+/** Fast Trix deal entry: contract(s), then only the fields those contracts need. */
+@Composable
+fun TrixDealDialog(
+    seats: List<String>,
+    state: TrixGameState,
+    onDismiss: () -> Unit,
+    onSave: (TrixDealEntry) -> Unit,
+    validation: ValidationResult?,
+) {
+    val remaining = state.remainingContracts
+    val selected = remember { mutableStateListOf<TrixContract>() }
+    val complex = state.rules.complexEnabled
+
+    var kingTaker by remember { mutableStateOf(0) }
+    var kingDoubled by remember { mutableStateOf(false) }
+    var kingHolder by remember { mutableStateOf(0) }
+    val dinari = remember { mutableStateListOf("", "", "", "") }
+    val queens = remember { mutableStateListOf("", "", "", "") }
+    val tricks = remember { mutableStateListOf("", "", "", "") }
+    val trixOrder = remember { mutableStateListOf(-1, -1, -1, -1) } // trixOrder[place] = seat
+
+    fun contractName(c: TrixContract) = stringResource(when (c) {
+        TrixContract.KING_OF_HEARTS -> R.string.contract_king
+        TrixContract.DINARI -> R.string.contract_dinari
+        TrixContract.BANAT -> R.string.contract_banat
+        TrixContract.LTOOSH -> R.string.contract_ltoosh
+        TrixContract.TRIX -> R.string.contract_trix
+    })
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.entry_new_deal)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 480.dp)) {
+                Text(stringResource(R.string.entry_choose_contract), style = MaterialTheme.typography.titleSmall)
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    remaining.forEach { c ->
+                        FilterChip(
+                            selected = c in selected,
+                            onClick = {
+                                if (c in selected) selected.remove(c)
+                                else {
+                                    if (!complex || c == TrixContract.TRIX) { selected.clear() }
+                                    if (TrixContract.TRIX in selected) selected.remove(TrixContract.TRIX)
+                                    selected.add(c)
+                                }
+                            },
+                            label = { Text(contractName(c)) },
+                        )
+                    }
+                }
+                if (TrixContract.KING_OF_HEARTS in selected) {
+                    SectionLabel(stringResource(R.string.contract_king))
+                    SeatPicker(stringResource(R.string.entry_king_taker), seats, kingTaker) { kingTaker = it }
+                    if (state.rules.doublingEnabled) {
+                        RowSwitch(stringResource(R.string.entry_doubled), kingDoubled) { kingDoubled = it }
+                        if (kingDoubled) {
+                            SeatPicker(stringResource(R.string.entry_king_holder), seats, kingHolder) { kingHolder = it }
+                        }
+                    }
+                }
+                if (TrixContract.DINARI in selected) {
+                    SectionLabel(stringResource(R.string.contract_dinari))
+                    PerSeatNumbers(seats, dinari)
+                }
+                if (TrixContract.BANAT in selected) {
+                    SectionLabel(stringResource(R.string.contract_banat))
+                    PerSeatNumbers(seats, queens)
+                }
+                if (TrixContract.LTOOSH in selected) {
+                    SectionLabel(stringResource(R.string.contract_ltoosh))
+                    PerSeatNumbers(seats, tricks)
+                }
+                if (TrixContract.TRIX in selected) {
+                    SectionLabel(stringResource(R.string.entry_trix_order))
+                    (0..3).forEach { place ->
+                        SeatPicker(
+                            stringResource(R.string.entry_trix_place, place + 1),
+                            seats,
+                            trixOrder[place],
+                        ) { trixOrder[place] = it }
+                    }
+                }
+                ValidationView(validation)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val entry = TrixDealEntry(
+                    contracts = selected.toSet(),
+                    king = if (TrixContract.KING_OF_HEARTS in selected)
+                        KingResult(takerSeat = kingTaker, doubled = kingDoubled,
+                            holderSeat = if (kingDoubled) kingHolder else null)
+                    else null,
+                    dinari = if (TrixContract.DINARI in selected) dinari.map { it.toIntOrNull() ?: -1 } else null,
+                    queens = if (TrixContract.BANAT in selected) queens.map { it.toIntOrNull() ?: -1 } else null,
+                    tricks = if (TrixContract.LTOOSH in selected) tricks.map { it.toIntOrNull() ?: -1 } else null,
+                    trixOrder = if (TrixContract.TRIX in selected) trixOrder.toList() else null,
+                )
+                onSave(entry)
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+/** Tarneeb round entry: team auction systems and individual-bid systems. */
+@Composable
+fun TarneebRoundDialog(
+    seats: List<String>,
+    rules: TarneebRules,
+    onDismiss: () -> Unit,
+    onSave: (TarneebRoundEntry) -> Unit,
+    validation: ValidationResult?,
+) {
+    var redeal by remember { mutableStateOf(false) }
+    val tricks = remember { mutableStateListOf("", "", "", "") }
+    val bids = remember { mutableStateListOf("", "", "", "") }
+    var bidderSeat by remember { mutableStateOf(0) }
+    var teamBid by remember { mutableStateOf("") }
+    var trumpSuit by remember { mutableStateOf(Suit.HEARTS) }
+    var sun by remember { mutableStateOf(false) }
+    var multiplier by remember { mutableStateOf(1) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(stringResource(R.string.entry_new_round)) },
+        text = {
+            Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 480.dp)) {
+                if (rules.minTotalBids != null) {
+                    RowSwitch(stringResource(R.string.entry_redeal), redeal) { redeal = it }
+                }
+                if (!redeal) {
+                    if (rules.individualBidding) {
+                        SectionLabel(stringResource(R.string.entry_bids))
+                        PerSeatNumbers(seats, bids)
+                        rules.minTotalBids?.let {
+                            Text(stringResource(R.string.entry_min_total, it),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    } else {
+                        SectionLabel(stringResource(R.string.entry_winning_bid))
+                        SeatPicker(stringResource(R.string.entry_bidder), seats, bidderSeat) { bidderSeat = it }
+                        OutlinedTextField(
+                            value = teamBid,
+                            onValueChange = { teamBid = it.filter(Char::isDigit).take(2) },
+                            label = { Text(stringResource(R.string.entry_bid_value)) },
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                        when (rules.trumpMode) {
+                            TrumpMode.BIDDER_CHOOSES -> SuitPicker(trumpSuit) { trumpSuit = it }
+                            TrumpMode.BID_INCLUDES_SUIT_OR_SUN -> {
+                                RowSwitch(stringResource(R.string.entry_sun), sun) { sun = it }
+                                if (!sun) SuitPicker(trumpSuit) { trumpSuit = it }
+                            }
+                            else -> Unit
+                        }
+                        if (rules.doubleRedoubleEnabled) {
+                            SectionLabel(stringResource(R.string.entry_multiplier))
+                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                listOf(1, 2, 4).forEach { m ->
+                                    FilterChip(selected = multiplier == m, onClick = { multiplier = m },
+                                        label = { Text("x$m") })
+                                }
+                            }
+                        }
+                    }
+                    SectionLabel(stringResource(R.string.entry_tricks))
+                    PerSeatNumbers(seats, tricks)
+                }
+                ValidationView(validation)
+            }
+        },
+        confirmButton = {
+            Button(onClick = {
+                val tricksInt = tricks.map { it.toIntOrNull() ?: -1 }
+                val entry = if (redeal) {
+                    TarneebRoundEntry(tricks = listOf(0, 0, 0, 0), redeal = true)
+                } else if (rules.individualBidding) {
+                    TarneebRoundEntry(bids = bids.map { it.toIntOrNull() ?: -1 }, tricks = tricksInt)
+                } else {
+                    TarneebRoundEntry(
+                        teamBid = TeamBid(
+                            bidderSeat = bidderSeat,
+                            bid = teamBid.toIntOrNull() ?: -1,
+                            trumpSuit = if (sun) null else trumpSuit,
+                            sun = sun,
+                            multiplier = multiplier,
+                        ),
+                        tricks = tricksInt,
+                    )
+                }
+                onSave(entry)
+            }) { Text(stringResource(R.string.action_save)) }
+        },
+        dismissButton = {
+            OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_cancel)) }
+        },
+    )
+}
+
+@Composable
+private fun SectionLabel(text: String) {
+    Text(text, style = MaterialTheme.typography.titleSmall,
+        modifier = Modifier.padding(top = 12.dp, bottom = 4.dp))
+}
+
+@Composable
+private fun SeatPicker(label: String, seats: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+    Text(label, style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        seats.forEachIndexed { i, n ->
+            FilterChip(selected = selected == i, onClick = { onSelect(i) }, label = { Text(n) })
+        }
+    }
+}
+
+@Composable
+private fun SuitPicker(selected: Suit, onSelect: (Suit) -> Unit) {
+    Text(stringResource(R.string.entry_trump), style = MaterialTheme.typography.bodyMedium)
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        Suit.entries.forEach { s ->
+            FilterChip(selected = selected == s, onClick = { onSelect(s) }, label = {
+                Text(stringResource(when (s) {
+                    Suit.CLUBS -> R.string.suit_clubs
+                    Suit.DIAMONDS -> R.string.suit_diamonds
+                    Suit.HEARTS -> R.string.suit_hearts
+                    Suit.SPADES -> R.string.suit_spades
+                }))
+            })
+        }
+    }
+}
+
+@Composable
+private fun PerSeatNumbers(seats: List<String>, values: androidx.compose.runtime.snapshots.SnapshotStateList<String>) {
+    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        seats.forEachIndexed { i, n ->
+            OutlinedTextField(
+                value = values[i],
+                onValueChange = { values[i] = it.filter(Char::isDigit).take(2) },
+                label = { Text(n, maxLines = 1) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
+                modifier = Modifier.weight(1f),
+            )
+        }
+    }
+}
+
+@Composable
+private fun RowSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Unit) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Text(label)
+        Switch(checked = checked, onCheckedChange = onChange)
+    }
+}
+
+@Composable
+fun ValidationView(validation: ValidationResult?) {
+    if (validation == null || validation.isValid) return
+    Column(Modifier.padding(top = 8.dp)) {
+        validation.errors.forEach { issue ->
+            Text(
+                "• ${issue.messageAr} — ${issue.fixHintAr}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        validation.warnings.forEach { issue ->
+            Text(
+                "• ${issue.messageAr}",
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.tertiary,
+            )
+        }
+    }
+}

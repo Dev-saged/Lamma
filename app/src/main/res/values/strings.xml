@@ -1,0 +1,118 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">لَمَّة</string>
+    <string name="app_tagline">سكور تركس وطرنيب، بلا ورقة وقلم</string>
+
+    <string name="game_trix_normal">تركس عادية</string>
+    <string name="game_trix_normal_desc">أربع ممالك وخمسة عقود، كل لاعب لحاله</string>
+    <string name="game_trix_complex">تركس كمبلكس</string>
+    <string name="game_trix_complex_desc">دمج العقود الأربعة في جولات أقل</string>
+    <string name="game_trix_partnership">تركس شراكة</string>
+    <string name="game_trix_partnership_desc">فريقان متقابلان ومجموع مشترك</string>
+    <string name="game_trix_complex_partnership">تركس كمبلكس شراكة</string>
+    <string name="game_trix_complex_partnership_desc">كمبلكس بفرق متقابلة</string>
+    <string name="game_tarneeb_classic">طرنيب كلاسيكي</string>
+    <string name="game_tarneeb_classic_desc">مزايدة فريق من 7 واختيار الطرنيب</string>
+    <string name="game_tarneeb_syrian41">طرنيب سوري 41</string>
+    <string name="game_tarneeb_syrian41_desc">طلب فردي، والفوز عند 41 وشريكك فوق الصفر</string>
+    <string name="game_tarneeb_egyptian">طرنيب مصري</string>
+    <string name="game_tarneeb_egyptian_desc">طلب مع الحكم أو الصن، دبل وري دبل</string>
+    <string name="game_tarneeb_400">طرنيب 400</string>
+    <string name="game_tarneeb_400_desc">طلب فردي والكبة طرنيب، وطلب 13 يحسم اللعبة</string>
+    <string name="game_tarneeb_custom">نظام مخصص</string>
+    <string name="game_tarneeb_custom_desc">قواعد بيتك أنت: عدّل كل قيمة</string>
+
+    <string name="home_active_sessions">جلسات مفتوحة</string>
+    <string name="home_tap_to_continue">اضغط للمتابعة من حيث توقفت</string>
+    <string name="home_choose_game">جلسة جديدة</string>
+
+    <string name="nav_stats">الإحصائيات</string>
+    <string name="nav_players">اللاعبون</string>
+    <string name="nav_settings">الإعدادات</string>
+
+    <string name="setup_players">اللاعبون الأربعة</string>
+    <string name="setup_player_n">اللاعب %1$d</string>
+    <string name="setup_teams">الفرق</string>
+    <string name="setup_teams_hint">المتقابلان شركاء: %1$s مع %2$s ضد %3$s مع %4$s</string>
+    <string name="setup_kingdom_owner">صاحب المملكة الأولى (معه 7 الكبة)</string>
+    <string name="setup_trix_doubling">التدبيل (شايب الكبة والبنات)</string>
+    <string name="setup_target_score">النقاط المستهدفة للفوز</string>
+    <string name="setup_starting_score">نقطة البداية لكل لاعب</string>
+    <string name="setup_starting_score_hint">صفر يعني بداية عادية</string>
+    <string name="setup_names_required">أدخل أربعة أسماء مختلفة للبدء</string>
+
+    <string name="action_back">رجوع</string>
+    <string name="action_start_session">ابدأ الجلسة</string>
+    <string name="action_save">سجّل</string>
+    <string name="action_cancel">إلغاء</string>
+    <string name="action_undo">تراجع</string>
+    <string name="action_log">السجل</string>
+    <string name="action_new_round">جولة جديدة</string>
+    <string name="action_finish_session">إنهاء الجلسة</string>
+    <string name="action_home">الرئيسية</string>
+    <string name="action_close">إغلاق</string>
+    <string name="action_add">إضافة</string>
+    <string name="action_delete">حذف</string>
+
+    <string name="score_kingdom_round">المملكة %1$d · الجولة %2$d</string>
+    <string name="score_round_n">الجولة %1$d</string>
+    <string name="score_winner_team">الفائز: %1$s</string>
+    <string name="score_winner_player">الفائز: %1$s</string>
+
+    <string name="entry_new_deal">جولة تركس جديدة</string>
+    <string name="entry_new_round">جولة طرنيب جديدة</string>
+    <string name="entry_choose_contract">العقد</string>
+    <string name="contract_king">شايب الكبة</string>
+    <string name="contract_dinari">الديناري</string>
+    <string name="contract_banat">البنات</string>
+    <string name="contract_ltoosh">اللطوش</string>
+    <string name="contract_trix">تركس</string>
+    <string name="entry_king_taker">من أخذ الشايب؟</string>
+    <string name="entry_doubled">مدبَّل</string>
+    <string name="entry_king_holder">مع مين كان؟</string>
+    <string name="entry_trix_order">ترتيب الإنهاء</string>
+    <string name="entry_trix_place">المركز %1$d</string>
+    <string name="entry_bids">طلبات اللاعبين</string>
+    <string name="entry_min_total">مجموع الطلبات يجب ألا يقل عن %1$d</string>
+    <string name="entry_winning_bid">الطلب الفائز</string>
+    <string name="entry_bidder">صاحب الطلب</string>
+    <string name="entry_bid_value">الطلب</string>
+    <string name="entry_trump">الطرنيب</string>
+    <string name="entry_sun">صن (بدون حكم)</string>
+    <string name="entry_multiplier">المضاعِف</string>
+    <string name="entry_tricks">اللمّات</string>
+    <string name="entry_redeal">إعادة توزيع (مجموع الطلبات ناقص)</string>
+
+    <string name="suit_clubs">سباتي</string>
+    <string name="suit_diamonds">ديناري</string>
+    <string name="suit_hearts">كبة</string>
+    <string name="suit_spades">بستوني</string>
+
+    <string name="log_title">سجل الجولات</string>
+
+    <string name="stats_overview">نظرة عامة</string>
+    <string name="stats_sessions_count">الجلسات المكتملة: %1$d</string>
+    <string name="stats_leaderboard">ترتيب اللاعبين</string>
+    <string name="stats_empty">لا توجد جلسات مكتملة بعد</string>
+    <string name="stats_w_l">فوز %1$d · خسارة %2$d</string>
+    <string name="stats_best">الأكثر فوزًا: %1$s</string>
+    <string name="stats_best_score">أعلى نتيجة: %1$d</string>
+
+    <string name="settings_language">اللغة</string>
+    <string name="lang_ar">العربية</string>
+    <string name="lang_en">English</string>
+    <string name="settings_theme">المظهر</string>
+    <string name="theme_system">النظام</string>
+    <string name="theme_light">نهاري</string>
+    <string name="theme_dark">ليلي</string>
+    <string name="settings_commentary">التعليقات الصوتية</string>
+    <string name="commentary_off">مطفأة</string>
+    <string name="commentary_light">خفيفة</string>
+    <string name="commentary_heavy">طقطقة ثقيلة</string>
+    <string name="settings_volume">مستوى الصوت</string>
+    <string name="settings_about">عن التطبيق</string>
+    <string name="settings_version">الإصدار %1$s</string>
+    <string name="settings_offline_note">يعمل كاملًا دون إنترنت. بياناتك محفوظة على جهازك.</string>
+
+    <string name="players_new">اسم لاعب جديد</string>
+</resources>

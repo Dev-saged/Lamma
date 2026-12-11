@@ -1,0 +1,98 @@
+package com.devsaged.lamma.ui.score
+
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.devsaged.lamma.data.db.RoundEntity
+import com.devsaged.lamma.data.db.SessionEntity
+import com.devsaged.lamma.data.repo.GameRepository
+import com.devsaged.lamma.domain.model.GameFamily
+import com.devsaged.lamma.domain.model.SeatAssignment
+import com.devsaged.lamma.domain.tarneeb.TarneebRoundEntry
+import com.devsaged.lamma.domain.tarneeb.TarneebRules
+import com.devsaged.lamma.domain.trix.TrixDealEntry
+import com.devsaged.lamma.domain.trix.TrixGameState
+import com.devsaged.lamma.domain.trix.TrixRules
+import com.devsaged.lamma.domain.validation.ValidationResult
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.launch
+
+data class ScoreUiState(
+    val loading: Boolean = true,
+    val session: SessionEntity? = null,
+    val seats: SeatAssignment? = null,
+    val totals: List<Int> = listOf(0, 0, 0, 0),
+    val rounds: List<RoundEntity> = emptyList(),
+    val trixState: TrixGameState? = null,
+    val trixRules: TrixRules? = null,
+    val tarneebRules: TarneebRules? = null,
+    val lastValidation: ValidationResult? = null,
+    val completed: Boolean = false,
+    val winnerTeam: Int? = null,
+)
+
+class ScoreViewModel(
+    private val repo: GameRepository,
+    private val sessionId: Long,
+) : ViewModel() {
+
+    private val _state = MutableStateFlow(ScoreUiState())
+    val state: StateFlow<ScoreUiState> = _state
+
+    init { refresh() }
+
+    fun refresh() {
+        viewModelScope.launch {
+            val s = repo.session(sessionId) ?: run {
+                _state.value = ScoreUiState(loading = false); return@launch
+            }
+            val isTrix = s.family == GameFamily.TRIX.name
+            _state.value = ScoreUiState(
+                loading = false,
+                session = s,
+                seats = repo.seatsOf(s),
+                totals = repo.totals(s.id),
+                rounds = repo.rounds(s.id).filter { it.undoesSeq == null },
+                trixState = if (isTrix) repo.trixState(s) else null,
+                trixRules = if (isTrix) repo.trixRulesOf(s) else null,
+                tarneebRules = if (!isTrix) repo.tarneebRulesOf(s) else null,
+                completed = s.status == "COMPLETED",
+                winnerTeam = s.winnerTeam,
+            )
+        }
+    }
+
+    fun recordTrix(entry: TrixDealEntry, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val s = repo.session(sessionId) ?: return@launch
+            val result = repo.recordTrixDeal(s, entry)
+            _state.value = _state.value.copy(lastValidation = result)
+            refresh()
+            onDone(result.isValid)
+        }
+    }
+
+    fun recordTarneeb(entry: TarneebRoundEntry, onDone: (Boolean) -> Unit) {
+        viewModelScope.launch {
+            val s = repo.session(sessionId) ?: return@launch
+            val result = repo.recordTarneebRound(s, entry)
+            _state.value = _state.value.copy(lastValidation = result)
+            refresh()
+            onDone(result.isValid)
+        }
+    }
+
+    fun undo() {
+        viewModelScope.launch {
+            repo.session(sessionId)?.let { repo.undo(it) }
+            refresh()
+        }
+    }
+
+    fun finish() {
+        viewModelScope.launch {
+            repo.completeSession(sessionId, null)
+            refresh()
+        }
+    }
+}
