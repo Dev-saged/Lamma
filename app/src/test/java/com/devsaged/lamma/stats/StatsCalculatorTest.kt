@@ -48,4 +48,12 @@ class StatsCalculatorTest {
         val t = StatsCalculator.timeline(listOf(listOf(10, -5, 0, -5), listOf(0, 10, -5, -5)))
         assertEquals(listOf(listOf(10, -5, 0, -5), listOf(10, 5, -5, -10)), t)
     }
+    @Test fun `partners do not count as opponents and ties are not wins`() {
+        val game = session(1, "TARNEEB_CLASSIC", listOf(41, 20, 41, 20), 0).copy(partnership = true)
+        val tie = session(2, "TARNEEB_CLASSIC", listOf(41, 41, 41, 41), null).copy(partnership = true)
+        assertEquals(0, StatsCalculator.headToHead(listOf(game, tie), "أحمد", "ليلى").meetings)
+        assertEquals(2, StatsCalculator.headToHead(listOf(game, tie), "أحمد", "سامي").meetings)
+        assertEquals(1, StatsCalculator.perPlayer(listOf(game, tie)).getValue("أحمد").wins)
+        assertEquals(2, StatsCalculator.partnerships(listOf(game, tie)).first().played)
+    }
 }
