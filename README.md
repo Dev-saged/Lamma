@@ -19,9 +19,7 @@ An Android app for scoring real-world Trix and Tarneeb card sessions. Arabic-fir
 ./gradlew :app:assembleRelease       # release APK
 ```
 
-التوقيع: ضع ملف الـkeystore خارج المستودع ومرّر `LAMMA_KEYSTORE_FILE` و`LAMMA_KEYSTORE_PASSWORD`
-و`LAMMA_KEY_ALIAS` و`LAMMA_KEY_PASSWORD` كخصائص Gradle أو متغيرات بيئة. CI يبني الإصدار الموقّع
-من أسرار GitHub (انظر `.github/workflows/android.yml`).
+مسار CI يفحص نسخة Release من دون توقيع أو نشر. ملف APK غير موقّع لا يصلح للتثبيت أو التسليم. انظر [قائمة فحص الإصدار](docs/verification.md).
 
 ## البنية
 
