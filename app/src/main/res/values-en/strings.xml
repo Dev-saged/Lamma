@@ -118,4 +118,11 @@
 
     <string name="players_new">New player name</string>
     <string name="action_redo">Redo</string>
+    <string name="backup_title">Backup</string>
+    <string name="backup_note">Import adds sessions without replacing local data. Importing the same file again adds another copy.</string>
+    <string name="backup_export">Export backup</string>
+    <string name="backup_import">Import backup</string>
+    <string name="backup_exported">Backup exported.</string>
+    <string name="backup_imported">Sessions imported.</string>
+    <string name="backup_error">Backup could not be completed. Check the file and try again.</string>
 </resources>

@@ -1,5 +1,18 @@
 package com.devsaged.lamma.ui.settings
 
+import android.app.Activity
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.CancellationException
+import java.io.File
+import java.io.IOException
+import com.devsaged.lamma.data.repo.BackupRepository
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -34,6 +47,7 @@ import kotlinx.coroutines.launch
 @Composable
 fun SettingsScreen(app: LammaApp, onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
+    val activity = LocalContext.current as? Activity
     val language by app.settings.language.collectAsState(initial = SettingsStore.AppLanguage.AR)
     val theme by app.settings.theme.collectAsState(initial = SettingsStore.AppTheme.SYSTEM)
     val commentary by app.settings.commentary.collectAsState(initial = SettingsStore.CommentaryLevel.LIGHT)
@@ -48,10 +62,10 @@ fun SettingsScreen(app: LammaApp, onBack: () -> Unit) {
             SettingsCard(stringResource(R.string.settings_language)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     FilterChip(selected = language == SettingsStore.AppLanguage.AR,
-                        onClick = { scope.launch { app.settings.setLanguage(SettingsStore.AppLanguage.AR) } },
+                        onClick = { scope.launch { app.settings.setLanguage(SettingsStore.AppLanguage.AR); activity?.recreate() } },
                         label = { Text(stringResource(R.string.lang_ar)) })
                     FilterChip(selected = language == SettingsStore.AppLanguage.EN,
-                        onClick = { scope.launch { app.settings.setLanguage(SettingsStore.AppLanguage.EN) } },
+                        onClick = { scope.launch { app.settings.setLanguage(SettingsStore.AppLanguage.EN); activity?.recreate() } },
                         label = { Text(stringResource(R.string.lang_en)) })
                 }
             }
@@ -85,6 +99,7 @@ fun SettingsScreen(app: LammaApp, onBack: () -> Unit) {
                     scope.launch { app.settings.setVolume(it) }
                 })
             }
+            BackupControls(app)
             SettingsCard(stringResource(R.string.settings_about)) {
                 Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
                     style = MaterialTheme.typography.bodyMedium)
@@ -106,5 +121,68 @@ private fun SettingsCard(title: String, content: @Composable () -> Unit) {
             Text(title, style = MaterialTheme.typography.titleMedium)
             content()
         }
+    }
+}
+
+@Composable
+private fun BackupControls(app: LammaApp) {
+    val scope = rememberCoroutineScope()
+    val resolver = LocalContext.current.contentResolver
+    var busy by remember { mutableStateOf(false) }
+    var status by remember { mutableStateOf<Int?>(null) }
+    val export = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            try {
+                val file = app.backupRepository.export()
+                try {
+                    withContext(Dispatchers.IO) {
+                        val sink = resolver.openOutputStream(uri, "wt") ?: throw IOException()
+                        sink.use { out -> file.inputStream().use { it.copyTo(out) } }
+                    }
+                    status = R.string.backup_exported
+                } finally { file.delete() }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { status = R.string.backup_error }
+            finally { busy = false }
+        }
+    }
+    val import = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true
+            try {
+                val result = withContext(Dispatchers.IO) {
+                    val file = File.createTempFile("lamma-import-", ".json", app.cacheDir)
+                    try {
+                        val source = resolver.openInputStream(uri) ?: throw IOException()
+                        source.use { input -> file.outputStream().use { output ->
+                            val bytes = ByteArray(16 * 1024)
+                            var total = 0
+                            while (true) {
+                                val count = input.read(bytes)
+                                if (count < 0) break
+                                total += count
+                                if (total > 25_000_000) throw IOException()
+                                output.write(bytes, 0, count)
+                            }
+                        } }
+                        app.backupRepository.restore(file)
+                    } finally { file.delete() }
+                }
+                status = if (result is BackupRepository.RestoreResult.Ok) R.string.backup_imported else R.string.backup_error
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { status = R.string.backup_error }
+            finally { busy = false }
+        }
+    }
+    SettingsCard(stringResource(R.string.backup_title)) {
+        Text(stringResource(R.string.backup_note))
+        OutlinedButton(enabled = !busy, onClick = { export.launch("lamma-backup.json") }) {
+            Text(stringResource(R.string.backup_export))
+        }
+        OutlinedButton(enabled = !busy, onClick = { import.launch(arrayOf("application/json", "text/plain")) }) {
+            Text(stringResource(R.string.backup_import))
+        }
+        status?.let { Text(stringResource(it)) }
     }
 }

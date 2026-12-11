@@ -118,4 +118,11 @@
 
     <string name="players_new">اسم لاعب جديد</string>
     <string name="action_redo">إعادة</string>
+    <string name="backup_title">النسخ الاحتياطي</string>
+    <string name="backup_note">الاستيراد يضيف الجلسات مع إبقاء البيانات الحالية. استيراد نفس الملف مرة ثانية يضيف نسخة ثانية.</string>
+    <string name="backup_export">تصدير نسخة</string>
+    <string name="backup_import">استيراد نسخة</string>
+    <string name="backup_exported">تم تصدير النسخة.</string>
+    <string name="backup_imported">تم استيراد الجلسات.</string>
+    <string name="backup_error">تعذّر إكمال النسخ الاحتياطي. تحقّق من الملف وحاول من جديد.</string>
 </resources>
