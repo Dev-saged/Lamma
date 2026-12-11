@@ -1,6 +1,15 @@
 package com.devsaged.lamma
 
 import android.Manifest
+import androidx.activity.compose.setContent
+import com.devsaged.lamma.domain.model.GameFamily
+import com.devsaged.lamma.domain.model.SeatAssignment
+import com.devsaged.lamma.domain.rules.RulePresets
+import com.devsaged.lamma.domain.trix.TrixContract
+import com.devsaged.lamma.domain.trix.TrixDealEntry
+import com.devsaged.lamma.domain.trix.TrixRules
+import com.devsaged.lamma.ui.score.ScoreboardScreen
+import com.devsaged.lamma.ui.theme.LammaTheme
 import android.content.pm.PackageManager
 import android.view.View
 import android.graphics.Bitmap
@@ -38,23 +47,48 @@ class LaunchRuntimeTest {
             Robolectric.buildActivity(MainActivity::class.java).use { controller ->
                 val main = controller.setup().get()
                 assertEquals(direction, main.resources.configuration.layoutDirection)
-                val proofDir = System.getProperty("lamma.proof")
-                if (proofDir != null) {
-                    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
-                    val view = main.window.decorView
-                    val width = 786
-                    val height = 1704
-                    view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
-                        View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
-                    view.layout(0, 0, width, height)
-                    shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
-                    val rendered = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
-                    view.draw(Canvas(rendered))
-                    val file = File(proofDir, "lamma-home-${language.name.lowercase()}.png")
-                    file.outputStream().use { rendered.compress(Bitmap.CompressFormat.PNG, 100, it) }
-                    rendered.recycle()
-                }
+                capture(main.window.decorView, "home-${language.name.lowercase()}")
             }
         }
+    }
+
+    @Test fun `renders the offline scoreboard after a persisted contract`() {
+        val app = RuntimeEnvironment.getApplication() as LammaApp
+        val id = runBlocking {
+            app.settings.setLanguage(SettingsStore.AppLanguage.AR)
+            val repo = app.gameRepository
+            val rules = repo.json.encodeToString(TrixRules.serializer(), RulePresets.trixNormal())
+            val session = repo.createSession("TRIX_NORMAL", GameFamily.TRIX, rules,
+                SeatAssignment(listOf("ريم", "سامي", "آدم", "نور")), openingBalances = listOf(10, 0, 0, -10))
+            val result = repo.recordTrixDeal(repo.session(session)!!,
+                TrixDealEntry(setOf(TrixContract.LTOOSH), tricks = listOf(2, 4, 3, 4)))
+            assertEquals(true, result.isValid)
+            assertEquals(listOf(-20, -60, -45, -70), repo.totals(session))
+            session
+        }
+        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
+            val activity = controller.setup().get()
+            activity.setContent { LammaTheme { ScoreboardScreen(app, id, {}, {}) } }
+            repeat(8) {
+                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(80))
+                Thread.sleep(25)
+            }
+            capture(activity.window.decorView, "score-ar")
+        }
+    }
+
+    private fun capture(view: View, key: String) {
+        val proofDir = System.getProperty("lamma.proof") ?: return
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(300))
+        val width = 786
+        val height = 1704
+        view.measure(View.MeasureSpec.makeMeasureSpec(width, View.MeasureSpec.EXACTLY),
+            View.MeasureSpec.makeMeasureSpec(height, View.MeasureSpec.EXACTLY))
+        view.layout(0, 0, width, height)
+        shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(200))
+        val rendered = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        view.draw(Canvas(rendered))
+        File(proofDir, "lamma-$key.png").outputStream().use { rendered.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        rendered.recycle()
     }
 }
