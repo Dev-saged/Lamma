@@ -44,8 +44,15 @@ class CommentaryEngineTest {
     @Test fun `big loss threshold`() {
         val e = CommentaryEngine()
         val c = e.classifyRound(listOf(-75, 25, 25, 25), listOf(-75, 25, 25, 25),
-            previousLeader = 3, kaboot = false, target = null)
+            previousLeader = 1, kaboot = false, target = null)
         assertEquals(Category.BIG_LOSS, c)
+    }
+
+    @Test fun `comeback outranks big loss when leader changes`() {
+        val e = CommentaryEngine()
+        val c = e.classifyRound(listOf(-75, 25, 25, 25), listOf(-75, 25, 25, 25),
+            previousLeader = 3, kaboot = false, target = null)
+        assertEquals(Category.COMEBACK, c)
     }
 
     @Test fun `random banter respects intensity gap`() {

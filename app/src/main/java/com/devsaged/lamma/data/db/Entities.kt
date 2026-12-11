@@ -1,9 +1,11 @@
 package com.devsaged.lamma.data.db
 
 import androidx.room.Entity
+import kotlinx.serialization.Serializable
 import androidx.room.Index
 import androidx.room.PrimaryKey
 
+@Serializable
 @Entity(tableName = "players")
 data class PlayerEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
@@ -11,6 +13,7 @@ data class PlayerEntity(
     val createdAt: Long,
 )
 
+@Serializable
 @Entity(
     tableName = "sessions",
     indices = [Index("status"), Index("updatedAt")],
@@ -31,6 +34,7 @@ data class SessionEntity(
     val updatedAt: Long,
 )
 
+@Serializable
 @Entity(
     tableName = "rounds",
     indices = [Index("sessionId", "seq")],
@@ -49,6 +53,7 @@ data class RoundEntity(
     val createdAt: Long,
 )
 
+@Serializable
 @Entity(tableName = "custom_rulesets")
 data class RuleSetEntity(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,

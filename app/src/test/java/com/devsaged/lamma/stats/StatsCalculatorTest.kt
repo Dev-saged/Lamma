@@ -17,7 +17,7 @@ class StatsCalculatorTest {
             session(2, "TARNEEB_CLASSIC", listOf(20, 5, 21, 3), 0),
         )
         val stats = StatsCalculator.perPlayer(sessions)
-        assertEquals(1, stats.getValue("أحمد").wins)   // top scorer s1 + team0 win s2
+        assertEquals(2, stats.getValue("أحمد").wins)   // top scorer s1 and team0 win s2
         assertEquals(1, stats.getValue("ليلى").wins)   // team0 win s2, but s1 top scorer is أحمد
         assertEquals(0, stats.getValue("نور").wins)
         assertEquals(2, stats.getValue("نور").sessions)

@@ -44,6 +44,7 @@ val gameCatalog = listOf(
     GameEntry("TRIX_COMPLEX_PARTNERSHIP", R.string.game_trix_complex_partnership, R.string.game_trix_complex_partnership_desc, "TRIX"),
     GameEntry("TARNEEB_CLASSIC", R.string.game_tarneeb_classic, R.string.game_tarneeb_classic_desc, "TARNEEB"),
     GameEntry("TARNEEB_SYRIAN41", R.string.game_tarneeb_syrian41, R.string.game_tarneeb_syrian41_desc, "TARNEEB"),
+    GameEntry("TARNEEB_SYRIAN41_EXPOSED", R.string.game_tarneeb_syrian41x, R.string.game_tarneeb_syrian41x_desc, "TARNEEB"),
     GameEntry("TARNEEB_EGYPTIAN", R.string.game_tarneeb_egyptian, R.string.game_tarneeb_egyptian_desc, "TARNEEB"),
     GameEntry("TARNEEB_400", R.string.game_tarneeb_400, R.string.game_tarneeb_400_desc, "TARNEEB"),
     GameEntry("TARNEEB_CUSTOM", R.string.game_tarneeb_custom, R.string.game_tarneeb_custom_desc, "TARNEEB"),

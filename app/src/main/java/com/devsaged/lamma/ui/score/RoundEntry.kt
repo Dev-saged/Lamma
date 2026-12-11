@@ -61,6 +61,7 @@ fun TrixDealDialog(
     val tricks = remember { mutableStateListOf("", "", "", "") }
     val trixOrder = remember { mutableStateListOf(-1, -1, -1, -1) } // trixOrder[place] = seat
 
+    @Composable
     fun contractName(c: TrixContract) = stringResource(when (c) {
         TrixContract.KING_OF_HEARTS -> R.string.contract_king
         TrixContract.DINARI -> R.string.contract_dinari

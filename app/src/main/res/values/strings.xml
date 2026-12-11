@@ -15,6 +15,8 @@
     <string name="game_tarneeb_classic_desc">مزايدة فريق من 7 واختيار الطرنيب</string>
     <string name="game_tarneeb_syrian41">طرنيب سوري 41</string>
     <string name="game_tarneeb_syrian41_desc">طلب فردي، والفوز عند 41 وشريكك فوق الصفر</string>
+    <string name="game_tarneeb_syrian41x">سوري 41 (ورقة مكشوفة)</string>
+    <string name="game_tarneeb_syrian41x_desc">الحكم من ورقة الموزع، بلا طلب 6، وأقل مجموع 12</string>
     <string name="game_tarneeb_egyptian">طرنيب مصري</string>
     <string name="game_tarneeb_egyptian_desc">طلب مع الحكم أو الصن، دبل وري دبل</string>
     <string name="game_tarneeb_400">طرنيب 400</string>

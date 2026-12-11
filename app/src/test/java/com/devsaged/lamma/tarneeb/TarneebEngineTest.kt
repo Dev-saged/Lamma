@@ -93,11 +93,11 @@ class TarneebEngineTest {
         assertEquals(8, d.perSeat[1])
     }
 
-    @Test fun `egyptian redouble kaboot bid 13 scores 52`() {
+    @Test fun `egyptian redouble kaboot bid 13 scores 104`() {
         val e = TarneebRoundEntry(
             teamBid = TeamBid(bidderSeat = 2, bid = 13, trumpSuit = null, sun = true, multiplier = 4),
             tricks = listOf(6, 0, 7, 0))
-        assertEquals(52, TarneebEngine.score(egyptian, e).perSeat[2])
+        assertEquals(104, TarneebEngine.score(egyptian, e).perSeat[2])
     }
 
     @Test fun `egyptian failed bid 13 costs 16 times multiplier`() {
@@ -180,5 +180,29 @@ class TarneebEngineTest {
     @Test fun `systems never share value tables`() {
         assertEquals(7, classic.bidValue(7))
         assertEquals(14, sy41.bidValue(7))
+    }
+
+    // ---------- Syrian 41 exposed-card variant ----------
+    private val sy41x = RulePresets.tarneebSyrian41Exposed()
+
+    @Test fun `exposed variant forbids bid 6 and doubles from 7`() {
+        assertTrue(!sy41x.isBiddable(6))
+        assertEquals(14, sy41x.bidValue(7))
+        assertEquals(26, sy41x.bidValue(13))
+        assertEquals(5, sy41x.bidValue(5))
+    }
+
+    @Test fun `exposed variant requires total 12`() {
+        val e = TarneebRoundEntry(bids = listOf(2, 3, 3, 3), tricks = listOf(4, 3, 3, 3))
+        assertFalse(TarneebEngine.validate(sy41x, e).isValid) // sum 11 < 12
+        val ok = TarneebRoundEntry(bids = listOf(3, 3, 3, 3), tricks = listOf(4, 3, 3, 3))
+        assertTrue(TarneebEngine.validate(sy41x, ok).isValid)
+    }
+
+    @Test fun `two syrian presets are independent systems`() {
+        assertTrue(sy41.isBiddable(6))
+        assertTrue(!sy41x.isBiddable(6))
+        assertEquals(14, sy41.bidValue(7))
+        assertEquals(14, sy41x.bidValue(7))
     }
 }

@@ -40,8 +40,9 @@ android {
 
     buildTypes {
         release {
-            isMinifyEnabled = true
-            isShrinkResources = true
+            // CI builds minified; low-memory local builds can skip with -PlammaMinify=false
+            isMinifyEnabled = providers.gradleProperty("lammaMinify").orNull != "false"
+            isShrinkResources = providers.gradleProperty("lammaMinify").orNull != "false"
             proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
             if (signingConfigs.findByName("release")?.storeFile != null) {
                 signingConfig = signingConfigs.getByName("release")

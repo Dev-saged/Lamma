@@ -59,6 +59,21 @@ object RulePresets {
         partnerMustBePositiveToWin = true,
     )
 
+    /**
+     * Syrian 41, exposed-card variant (dananeer): trump from the dealer's revealed card,
+     * bid 6 forbidden, min bid total 12, values x2 from 7 up to 26.
+     * Kept as a separate system from the hearts-always variant - the player picks
+     * the table's rules before the session; neither is treated as the default.
+     */
+    fun tarneebSyrian41Exposed() = tarneebSyrian41().copy(
+        trumpMode = TrumpMode.EXPOSED_CARD,
+        forbiddenBids = setOf(6),
+        minTotalBids = 12,
+        bidValueTable = buildMap {
+            for (b in listOf(2, 3, 4, 5, 7, 8, 9, 10, 11, 12, 13)) put(b, if (b <= 5) b else b * 2)
+        },
+    )
+
     /** Egyptian Tarneeb (Masrawy): bid number+suit or Sun, double x2 / redouble x4. */
     fun tarneebEgyptian() = TarneebRules(
         systemName = "EGYPTIAN",

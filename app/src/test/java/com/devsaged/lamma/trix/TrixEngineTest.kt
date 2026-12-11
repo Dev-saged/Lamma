@@ -133,19 +133,30 @@ class TrixEngineTest {
         assertTrue(TrixEngine.tableSumIsZero(s.totals))
     }
 
-    @Test fun `doubling keeps table sum zero`() {
-        val entries = listOf(
+    @Test fun `full kingdom with doubling nets to zero`() {
+        // Doubling redistributes points inside a contract but keeps each contract's
+        // table sum at its nominal total, so a complete kingdom always sums to zero.
+        val deals = listOf(
             TrixDealEntry(setOf(TrixContract.KING_OF_HEARTS),
                 king = KingResult(takerSeat = 3, doubled = true, holderSeat = 1)),
+            TrixDealEntry(setOf(TrixContract.DINARI), dinari = listOf(4, 3, 3, 3)),
             TrixDealEntry(setOf(TrixContract.BANAT), queens = listOf(1, 0, 1, 1),
                 doubledQueens = listOf(DoubledQueen(holderSeat = 0, takerSeat = 2))),
+            TrixDealEntry(setOf(TrixContract.LTOOSH), tricks = listOf(4, 3, 3, 3)),
+            TrixDealEntry(setOf(TrixContract.TRIX), trixOrder = listOf(0, 1, 2, 3)),
         )
         val totals = IntArray(4)
-        entries.forEach { e ->
+        deals.forEach { e ->
             val d = TrixEngine.score(rules, e)
             d.perSeat.forEachIndexed { i, v -> totals[i] += v }
         }
         assertEquals(0, totals.sum())
+    }
+
+    @Test fun `doubled king deal keeps nominal contract total`() {
+        val e = TrixDealEntry(setOf(TrixContract.KING_OF_HEARTS),
+            king = KingResult(takerSeat = 3, doubled = true, holderSeat = 1))
+        assertEquals(-75, TrixEngine.score(rules, e).perSeat.sum())
     }
 
     @Test fun `partnership winner by summed team scores`() {

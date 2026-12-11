@@ -137,11 +137,11 @@ fun SessionSetupScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(4.dp))
+            val ready = names.all { it.isNotBlank() } && names.toSet().size == 4
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.action_back))
                 }
-                val ready = names.all { it.isNotBlank() } && names.toSet().size == 4
                 Button(
                     onClick = {
                         scope.launch {
@@ -167,6 +167,7 @@ fun SessionSetupScreen(
                                 else -> {
                                     val base = when (baseGameKey) {
                                         "TARNEEB_SYRIAN41" -> RulePresets.tarneebSyrian41()
+                                        "TARNEEB_SYRIAN41_EXPOSED" -> RulePresets.tarneebSyrian41Exposed()
                                         "TARNEEB_EGYPTIAN" -> RulePresets.tarneebEgyptian()
                                         "TARNEEB_400" -> RulePresets.tarneeb400()
                                         "TARNEEB_CUSTOM" -> RulePresets.tarneebClassic() // edited after creation
