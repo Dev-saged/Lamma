@@ -117,7 +117,7 @@ class GameRepository(private val db: LammaDatabase) {
         append(session, "tarneeb_round", json.encodeToString(TarneebRoundEntry.serializer(), entry), delta.perSeat)
         val updatedTotals = totals(session.id)
         val winner = TarneebEngine.winner(rules, entry, updatedTotals)
-        if (winner != null || TarneebEngine.isTerminalDraw(rules, updatedTotals)) completeSession(session.id, winner)
+        if (!entry.redeal && (winner != null || TarneebEngine.isTerminalDraw(rules, updatedTotals))) completeSession(session.id, winner)
         result
     }
 
@@ -181,7 +181,7 @@ class GameRepository(private val db: LammaDatabase) {
             val rules = tarneebRulesOf(session)
             val updatedTotals = totals(session.id)
             winner = entry?.let { TarneebEngine.winner(rules, it, updatedTotals) }
-            finished = entry != null && (winner != null || TarneebEngine.isTerminalDraw(rules, updatedTotals))
+            finished = entry != null && !entry.redeal && (winner != null || TarneebEngine.isTerminalDraw(rules, updatedTotals))
         }
         setOutcome(session.id, finished, winner)
         true
