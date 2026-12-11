@@ -175,4 +175,14 @@
     <string name="auction_remove">Remove last call</string>
     <string name="auction_actor">Who made the call?</string>
     <string name="auction_add">Add call</string>
+    <string name="custom_partner_positive">Partner must have a positive score to win</string>
+    <string name="custom_decisive_thirteen">Bid of 13 decides the session</string>
+    <string name="custom_tie_rule">Tie-break policy</string>
+    <string name="custom_tie_total">Partnership total</string>
+    <string name="custom_tie_leader">Highest individual score</string>
+    <string name="custom_tie_leader_team">Highest individual, then partnership total</string>
+    <string name="custom_actual_tricks">Successful bid scores actual tricks</string>
+    <string name="custom_defenders_score">Defenders score tricks when the bid fails</string>
+    <string name="custom_bid_values">Bid values (leave empty to disallow a bid)</string>
+    <string name="custom_bid_points">Points for bid %1$d</string>
 </resources>

@@ -175,4 +175,14 @@
     <string name="auction_remove">احذف آخر حركة</string>
     <string name="auction_actor">مين عليه الدور؟</string>
     <string name="auction_add">أضف حركة</string>
+    <string name="custom_partner_positive">الشريك لازم يكون فوق الصفر للفوز</string>
+    <string name="custom_decisive_thirteen">طلب ١٣ يحسم الجلسة</string>
+    <string name="custom_tie_rule">كسر التعادل</string>
+    <string name="custom_tie_total">مجموع الشريكين</string>
+    <string name="custom_tie_leader">أعلى رصيد فردي</string>
+    <string name="custom_tie_leader_team">أعلى رصيد فردي ثم مجموع الشريكين</string>
+    <string name="custom_actual_tricks">النقاط حسب عدد اللمّات الفعلي عند النجاح</string>
+    <string name="custom_defenders_score">الخصم يسجّل لمّاته عند كسر الطلب</string>
+    <string name="custom_bid_values">قيمة كل طلب (اتركه فارغًا لمنعه)</string>
+    <string name="custom_bid_points">نقاط طلب %1$d</string>
 </resources>

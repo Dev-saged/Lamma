@@ -139,7 +139,7 @@ object TarneebEngine {
                 else -> rules.bidValue(tb.bid)
             }
         } else {
-            bidderScore = -(if (tb.bid == 13 && rules.failedBid13UsesKabootValue) rules.kabootValue else tb.bid)
+            bidderScore = -(if (tb.bid == 13 && rules.failedBid13UsesKabootValue) rules.kabootValue else rules.bidValue(tb.bid))
             if (rules.defendersScoreTricksWhenBroken) {
                 defenderScore = if (defenderTricks == 13) rules.kabootValue else defenderTricks
             }

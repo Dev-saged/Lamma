@@ -41,6 +41,7 @@ import com.devsaged.lamma.R
 import com.devsaged.lamma.data.db.PlayerEntity
 import com.devsaged.lamma.data.db.RuleSetEntity
 import com.devsaged.lamma.domain.tarneeb.TarneebRules
+import com.devsaged.lamma.domain.tarneeb.QualifiedTieBreak
 import com.devsaged.lamma.domain.trix.TrixContract
 import com.devsaged.lamma.domain.model.GameFamily
 import com.devsaged.lamma.domain.model.SeatAssignment
@@ -74,9 +75,19 @@ fun SessionSetupScreen(
     var customMin by remember { mutableStateOf("") }
     var customKaboot by remember { mutableStateOf("") }
     var customKaboot13 by remember { mutableStateOf("") }
+    val customValues = remember { mutableStateListOf<String>().apply { repeat(12) { add("") } } }
+    var customActual by remember { mutableStateOf(false) }
+    var customDefense by remember { mutableStateOf(false) }
+    var customPartner by remember { mutableStateOf(false) }
+    var customDecisive by remember { mutableStateOf(false) }
+    var customTie by remember { mutableStateOf(QualifiedTieBreak.TEAM_TOTAL) }
     fun chooseCustom(base: TarneebRules, name: String = "") {
         customBase = base; customName = name
-        customMin = base.minTotalBids?.toString().orEmpty()
+        customMin = (base.minTotalBids ?: 0).toString()
+        for (bid in 2..13) customValues[bid - 2] = if (base.isBiddable(bid)) base.bidValue(bid).toString() else ""
+        customActual = base.madeScoresActualTricks; customDefense = base.defendersScoreTricksWhenBroken
+        customPartner = base.partnerMustBePositiveToWin; customDecisive = base.bid13DecidesGame
+        customTie = base.qualifiedTieBreak
         customKaboot = base.kabootValue.toString(); customKaboot13 = base.kabootWhenBid13.toString()
     }
 
@@ -167,9 +178,27 @@ fun SessionSetupScreen(
                             label = { Text(stringResource(R.string.custom_name)) }, modifier = Modifier.fillMaxWidth())
                         if (customBase?.individualBidding == true) {
                             RuleNumber(customMin, { customMin = it }, R.string.custom_bid_total)
+                            Text(stringResource(R.string.custom_partner_positive))
+                            RuleChoice(customPartner, { customPartner = it })
+                            Text(stringResource(R.string.custom_decisive_thirteen))
+                            RuleChoice(customDecisive, { customDecisive = it })
+                            Text(stringResource(R.string.custom_tie_rule))
+                            val labels = listOf(R.string.custom_tie_total, R.string.custom_tie_leader, R.string.custom_tie_leader_team)
+                            QualifiedTieBreak.entries.forEachIndexed { i, choice ->
+                                FilterChip(customTie == choice, { customTie = choice }, { Text(stringResource(labels[i])) })
+                            }
                         } else {
+                            Text(stringResource(R.string.custom_actual_tricks))
+                            RuleChoice(customActual, { customActual = it })
+                            Text(stringResource(R.string.custom_defenders_score))
+                            RuleChoice(customDefense, { customDefense = it })
                             RuleNumber(customKaboot, { customKaboot = it }, R.string.custom_kaboot)
                             RuleNumber(customKaboot13, { customKaboot13 = it }, R.string.custom_kaboot_13)
+                        }
+                        Text(stringResource(R.string.custom_bid_values))
+                        for (bid in (customBase?.minBid ?: 2)..13) {
+                            OutlinedTextField(customValues[bid - 2], { customValues[bid - 2] = it.filter(Char::isDigit).take(3) },
+                                label = { Text(stringResource(R.string.custom_bid_points, bid)) }, modifier = Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -188,7 +217,11 @@ fun SessionSetupScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(4.dp))
-            val customValid = !custom || (customBase != null && customName.isNotBlank() &&
+            val valueTable = (2..13).mapNotNull { bid ->
+                customValues[bid - 2].toIntOrNull()?.takeIf { it > 0 }?.let { bid to it }
+            }.toMap()
+            val customValid = !custom || (customBase != null && customName.isNotBlank() && valueTable.isNotEmpty() &&
+                (!customDecisive || 13 in valueTable) &&
                 (tarneebTarget.toIntOrNull() ?: 0) > 0 &&
                 if (customBase?.individualBidding == true) (customMin.toIntOrNull() ?: -1) in 0..52
                 else (customKaboot.toIntOrNull() ?: 0) > 0 && (customKaboot13.toIntOrNull() ?: 0) > 0)
@@ -237,7 +270,16 @@ fun SessionSetupScreen(
                                     val target = tarneebTarget.toIntOrNull()
                                     val resolved = if (custom) base.copy(
                                         targetScore = checkNotNull(target),
-                                        minTotalBids = customMin.toIntOrNull()?.takeIf { it > 0 },
+                                        minTotalBids = customMin.toIntOrNull()?.takeIf { base.individualBidding && it > 0 },
+                                        systemName = "CUSTOM",
+                                        bidValueTable = valueTable,
+                                        forbiddenBids = (base.minBid..13).filterNot(valueTable::containsKey).toSet(),
+                                        madeScoresActualTricks = customActual,
+                                        defendersScoreTricksWhenBroken = customDefense,
+                                        partnerMustBePositiveToWin = customPartner,
+                                        bid13DecidesGame = customDecisive,
+                                        onlyOneBidder13 = customDecisive || base.onlyOneBidder13,
+                                        qualifiedTieBreak = customTie,
                                         kabootValue = customKaboot.toIntOrNull() ?: base.kabootValue,
                                         kabootWhenBid13 = customKaboot13.toIntOrNull() ?: base.kabootWhenBid13,
                                     ) else if (target != null && target > 0) base.copy(targetScore = target) else base

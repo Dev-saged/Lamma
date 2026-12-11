@@ -219,4 +219,9 @@ class TarneebEngineTest {
         assertTrue(TarneebEngine.validate(classic, round.copy(teamBid = bid.copy(auctionReachedTen = true))).isValid)
         assertFalse(TarneebEngine.validate(egyptian, round.copy(teamBid = bid.copy(sun = true))).isValid)
     }
+    @Test fun `custom bid value is used when a team contract breaks`() {
+        val custom = classic.copy(bidValueTable = classic.bidValueTable + (9 to 12))
+        val round = TarneebRoundEntry(teamBid = TeamBid(0, 9, Suit.HEARTS), tricks = listOf(4, 3, 4, 2))
+        assertEquals(listOf(-12, 5, -12, 5), TarneebEngine.score(custom, round).perSeat)
+    }
 }
