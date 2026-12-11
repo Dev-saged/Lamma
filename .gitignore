@@ -11,3 +11,5 @@
 *.keystore
 !debug.keystore
 secrets/
+
+.kotlin/
