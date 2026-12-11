@@ -28,6 +28,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
+import androidx.compose.material3.Switch
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
@@ -99,6 +101,7 @@ fun SettingsScreen(app: LammaApp, onBack: () -> Unit) {
                     scope.launch { app.settings.setVolume(it) }
                 })
             }
+            AudioPackControls(app)
             BackupControls(app)
             SettingsCard(stringResource(R.string.settings_about)) {
                 Text(stringResource(R.string.settings_version, BuildConfig.VERSION_NAME),
@@ -184,5 +187,46 @@ private fun BackupControls(app: LammaApp) {
             Text(stringResource(R.string.backup_import))
         }
         status?.let { Text(stringResource(it)) }
+    }
+}
+
+@Composable
+private fun AudioPackControls(app: LammaApp) {
+    val scope = rememberCoroutineScope()
+    val resolver = LocalContext.current.contentResolver
+    val effects by app.settings.sfxEnabled.collectAsState(initial = true)
+    var busy by remember { mutableStateOf(false) }
+    var name by remember { mutableStateOf<String?>(null) }
+    var error by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { name = withContext(Dispatchers.IO) { app.soundManager.packName() } }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) scope.launch {
+            busy = true; error = false
+            try {
+                name = withContext(Dispatchers.IO) {
+                    (resolver.openInputStream(uri) ?: throw IOException()).use { app.soundManager.install(it) }
+                }
+            } catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { error = true }
+            finally { busy = false }
+        }
+    }
+    SettingsCard(stringResource(R.string.audio_pack)) {
+        Text(name ?: stringResource(R.string.audio_no_pack))
+        Text(stringResource(R.string.audio_effects))
+        Switch(effects, { value -> scope.launch { app.settings.setSfxEnabled(value) } })
+        OutlinedButton(enabled = !busy, onClick = { picker.launch(arrayOf("application/zip", "application/octet-stream")) }) {
+            Text(stringResource(R.string.audio_import))
+        }
+        if (name != null) OutlinedButton(enabled = !busy, onClick = {
+            scope.launch {
+                busy = true; error = false
+                try { app.soundManager.removePack(); name = null }
+                catch (cancelled: CancellationException) { throw cancelled }
+                catch (_: Exception) { error = true }
+                finally { busy = false }
+            }
+        }) { Text(stringResource(R.string.audio_remove)) }
+        if (error) Text(stringResource(R.string.audio_error), color = MaterialTheme.colorScheme.error)
     }
 }

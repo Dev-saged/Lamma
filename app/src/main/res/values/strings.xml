@@ -144,4 +144,10 @@
     <string name="entry_card_holder">مع مين كانت الورقة؟</string>
     <string name="entry_card_taker">مين أخذ الورقة؟</string>
     <string name="action_add_doubled_queen">أضف بنت مدبّلة</string>
+    <string name="audio_pack">حزمة التعليقات الصوتية</string>
+    <string name="audio_no_pack">لا توجد حزمة تعليقات إضافية</string>
+    <string name="audio_effects">المؤثرات الصوتية</string>
+    <string name="audio_import">استيراد حزمة ZIP</string>
+    <string name="audio_remove">إزالة الحزمة</string>
+    <string name="audio_error">تعذّر قراءة حزمة الصوت</string>
 </resources>

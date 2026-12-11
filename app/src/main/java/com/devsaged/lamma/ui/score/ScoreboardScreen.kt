@@ -53,7 +53,7 @@ fun ScoreboardScreen(
     val vm: ScoreViewModel = viewModel(factory = object : ViewModelProvider.Factory {
         override fun <T : androidx.lifecycle.ViewModel> create(modelClass: Class<T>, extras: CreationExtras): T {
             @Suppress("UNCHECKED_CAST")
-            return ScoreViewModel(app.gameRepository, sessionId) as T
+            return ScoreViewModel(app.gameRepository, sessionId, app.soundManager, app.settings) as T
         }
     })
     val ui by vm.state.collectAsState()

@@ -144,4 +144,10 @@
     <string name="entry_card_holder">Who held the card?</string>
     <string name="entry_card_taker">Who took the card?</string>
     <string name="action_add_doubled_queen">Add doubled queen</string>
+    <string name="audio_pack">Commentary pack</string>
+    <string name="audio_no_pack">No additional commentary pack</string>
+    <string name="audio_effects">Sound effects</string>
+    <string name="audio_import">Import ZIP pack</string>
+    <string name="audio_remove">Remove pack</string>
+    <string name="audio_error">Could not read the sound pack</string>
 </resources>

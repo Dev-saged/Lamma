@@ -1,5 +1,9 @@
 package com.devsaged.lamma.ui.score
 
+import com.devsaged.lamma.sound.SoundManager
+import com.devsaged.lamma.data.prefs.SettingsStore
+import com.devsaged.lamma.domain.sound.CommentaryEngine
+import kotlinx.coroutines.flow.first
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.devsaged.lamma.data.db.RoundEntity
@@ -37,10 +41,42 @@ data class ScoreUiState(
 class ScoreViewModel(
     private val repo: GameRepository,
     private val sessionId: Long,
+    private val sound: SoundManager,
+    private val settings: SettingsStore,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(ScoreUiState())
     val state: StateFlow<ScoreUiState> = _state
+
+    private val voice = CommentaryEngine()
+    private var quietRounds = 0
+
+    private suspend fun scoreAudio(before: ScoreUiState, after: ScoreUiState, sweep: Boolean) {
+        val level = settings.commentary.first()
+        val volume = settings.volume.first()
+        val clips = sound.availableClips()
+        val justWon = after.completed && !before.completed
+        if (settings.sfxEnabled.first()) {
+            val category = if (justWon) CommentaryEngine.Category.CELEBRATION_SFX else CommentaryEngine.Category.ROUND_SFX
+            clips.firstOrNull { it.category == category }?.let { sound.play(it.id, volume * .6f) }
+        }
+        if (level == SettingsStore.CommentaryLevel.OFF) return
+        val mode = if (level == SettingsStore.CommentaryLevel.HEAVY) CommentaryEngine.Intensity.HEAVY else CommentaryEngine.Intensity.LIGHT
+        val previous = before.totals.indices.maxByOrNull { before.totals[it] }
+            ?.takeIf { seat -> before.totals.count { it == before.totals[seat] } == 1 }
+        val delta = after.totals.zip(before.totals) { now, was -> now - was }
+        val choice = if (justWon) CommentaryEngine.Category.WINNER_ANNOUNCE
+            else voice.classifyRound(delta, after.totals, previous, sweep, after.tarneebRules?.targetScore)
+        val category = choice ?: if (voice.shouldPlayRandomBanter(++quietRounds, mode)) {
+            quietRounds = 0
+            when {
+                mode == CommentaryEngine.Intensity.HEAVY && (delta.minOrNull() ?: 0) < 0 -> CommentaryEngine.Category.BAD_SCORE_TAUNT
+                (delta.maxOrNull() ?: 0) > 0 -> CommentaryEngine.Category.LEADER_PRAISE
+                else -> CommentaryEngine.Category.RANDOM_BANTER
+            }
+        } else null
+        category?.let { voice.pick(it, clips, mode) }?.let { sound.play(it.id, volume) }
+    }
 
     init { refresh() }
 
@@ -73,8 +109,12 @@ class ScoreViewModel(
     fun recordTrix(entry: TrixDealEntry, revision: Int, correction: Boolean, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
+            val before = _state.value
             val result = if (correction) repo.correctLatestTrix(s, entry, revision) else repo.recordTrixDeal(s, entry, revision)
-            if (result.isValid) load()
+            if (result.isValid) {
+                load()
+                if (!correction) scoreAudio(before, _state.value, false)
+            }
             else _state.value = _state.value.copy(lastValidation = result)
             onDone(result.isValid)
         }
@@ -83,8 +123,15 @@ class ScoreViewModel(
     fun recordTarneeb(entry: TarneebRoundEntry, revision: Int, correction: Boolean, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
+            val before = _state.value
             val result = if (correction) repo.correctLatestTarneeb(s, entry, revision) else repo.recordTarneebRound(s, entry, revision)
-            if (result.isValid) load()
+            if (result.isValid) {
+                load()
+                if (!correction && !entry.redeal) {
+                    val sweep = entry.tricks[0] + entry.tricks[2] == 13 || entry.tricks[1] + entry.tricks[3] == 13
+                    scoreAudio(before, _state.value, sweep)
+                }
+            }
             else _state.value = _state.value.copy(lastValidation = result)
             onDone(result.isValid)
         }

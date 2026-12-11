@@ -9,73 +9,75 @@ import kotlinx.coroutines.withContext
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
+import java.io.InputStream
+import java.util.concurrent.ConcurrentHashMap
 
-/**
- * Offline playback of the bundled and imported voice/effect packs.
- * No network: packs live in assets (bundled) or filesDir/sound_packs (imported).
- */
 class SoundManager(private val context: Context) {
+    @Serializable data class ClipMeta(val id: String, val category: String, val text: String, val file: String)
+    @Serializable data class PackMeta(val name: String, val dialect: String, val clips: List<ClipMeta>)
 
-    @Serializable
-    data class ClipMeta(val id: String, val category: String, val text: String, val file: String)
+    private val ready = ConcurrentHashMap.newKeySet<Int>()
+    private val pool = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(
+        AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build(),
+    ).build().apply { setOnLoadCompleteListener { _, id, status -> if (status == 0) ready.add(id) } }
+    @Volatile private var defaults: List<Pair<ClipMeta, Int>> = emptyList()
+    @Volatile private var extra: List<Pair<ClipMeta, Int>> = emptyList()
+    private val root get() = File(context.filesDir, "sound_packs")
+    private val installed get() = File(root, "installed")
+    private val previous get() = File(root, "previous")
 
-    @Serializable
-    data class PackMeta(val name: String, val dialect: String, val clips: List<ClipMeta>)
+    suspend fun initialize() = withContext(Dispatchers.IO) {
+        val base = "audio/default_pack"
+        defaults = runCatching {
+            val manifest = context.assets.open("$base/pack.json").bufferedReader().use { it.readText() }
+            Json.decodeFromString(PackMeta.serializer(), manifest).clips.mapNotNull { clip ->
+                runCatching { context.assets.openFd("$base/${clip.file}").use { clip to pool.load(it, 1) } }.getOrNull()
+            }
+        }.getOrDefault(emptyList())
+        if (!installed.exists() && previous.exists()) previous.renameTo(installed)
+        loadInstalled()
+    }
 
-    private val json = Json { ignoreUnknownKeys = true }
-    private val pool = SoundPool.Builder()
-        .setMaxStreams(4)
-        .setAudioAttributes(
-            AudioAttributes.Builder()
-                .setUsage(AudioAttributes.USAGE_GAME)
-                .setContentType(AudioAttributes.CONTENT_TYPE_SPEECH)
-                .build()
-        ).build()
+    suspend fun install(input: InputStream): String = withContext(Dispatchers.IO) {
+        root.mkdirs()
+        val staging = java.nio.file.Files.createTempDirectory(root.toPath(), "pending-").toFile()
+        try {
+            val manifest = PackImporter.unpack(input, staging)
+            previous.deleteRecursively()
+            if (installed.exists()) check(installed.renameTo(previous))
+            if (!staging.renameTo(installed)) {
+                previous.renameTo(installed)
+                error("Unable to store the new audio pack")
+            }
+            loadInstalled()
+            previous.deleteRecursively()
+            manifest.name
+        } finally { staging.deleteRecursively() }
+    }
 
-    private var volume: Float = 0.8f
-    @Volatile private var loadedPack: List<Pair<ClipMeta, Int>> = emptyList() // meta -> soundPool id
+    fun packName(): String? = runCatching { PackImporter.validatedManifest(installed).name }.getOrNull()
 
-    fun setVolume(v: Float) { volume = v.coerceIn(0f, 1f) }
+    suspend fun removePack() = withContext(Dispatchers.IO) {
+        check(installed.deleteRecursively())
+        previous.deleteRecursively()
+        loadInstalled()
+    }
 
-    /** Load the bundled default pack from assets. */
-    suspend fun loadBundledPack(packDir: String = "audio/filasteeni_default") = withContext(Dispatchers.IO) {
-        val meta = runCatching {
-            context.assets.open("$packDir/pack.json").bufferedReader().use { it.readText() }
-        }.getOrNull() ?: return@withContext
-        val parsed = json.decodeFromString(PackMeta.serializer(), meta)
-        loadedPack = parsed.clips.mapNotNull { clip ->
-            runCatching {
-                val afd = context.assets.openFd("$packDir/${clip.file}")
-                clip to pool.load(afd, 1)
-            }.getOrNull()
+    private fun loadInstalled() {
+        extra.forEach { (_, id) -> pool.unload(id); ready.remove(id) }
+        extra = runCatching {
+            PackImporter.validatedManifest(installed).clips.map { clip -> clip to pool.load(File(installed, clip.file).absolutePath, 1) }
+        }.getOrDefault(emptyList())
+    }
+
+    fun play(clipId: String, volume: Float): Boolean {
+        val found = (extra + defaults).firstOrNull { it.first.id == clipId && it.second in ready } ?: return false
+        val v = volume.coerceIn(0f, 1f)
+        return pool.play(found.second, v, v, 1, 0, 1f) != 0
+    }
+
+    fun availableClips(): List<CommentaryEngine.Clip> = (extra + defaults).filter { it.second in ready }
+        .distinctBy { it.first.id }.map { (m, _) ->
+            CommentaryEngine.Clip(m.id, CommentaryEngine.Category.valueOf(m.category), m.text)
         }
-    }
-
-    /** Import an additional pack directory (already copied into filesDir). */
-    suspend fun loadImportedPack(name: String) = withContext(Dispatchers.IO) {
-        val dir = File(context.filesDir, "sound_packs/$name")
-        val metaFile = File(dir, "pack.json")
-        if (!metaFile.exists()) return@withContext
-        val parsed = json.decodeFromString(PackMeta.serializer(), metaFile.readText())
-        loadedPack = parsed.clips.mapNotNull { clip ->
-            val f = File(dir, clip.file)
-            if (f.exists()) runCatching { clip to pool.load(f.absolutePath, 1) }.getOrNull() else null
-        }
-    }
-
-    /** Play a selected clip; returns false when nothing could play. */
-    fun play(clipId: String): Boolean {
-        val found = loadedPack.firstOrNull { it.first.id == clipId } ?: return false
-        pool.play(found.second, volume, volume, 1, 0, 1f)
-        return true
-    }
-
-    /** Available clips as engine metadata. */
-    fun availableClips(): List<CommentaryEngine.Clip> = loadedPack.map { (m, _) ->
-        CommentaryEngine.Clip(m.id, runCatching {
-            CommentaryEngine.Category.valueOf(m.category)
-        }.getOrDefault(CommentaryEngine.Category.RANDOM_BANTER), m.text)
-    }
-
-    fun release() = pool.release()
 }

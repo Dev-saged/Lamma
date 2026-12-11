@@ -1,6 +1,9 @@
 package com.devsaged.lamma
 
 import android.app.Application
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import com.devsaged.lamma.data.db.LammaDatabase
 import com.devsaged.lamma.data.prefs.SettingsStore
 import com.devsaged.lamma.data.repo.BackupRepository
@@ -13,4 +16,8 @@ class LammaApp : Application() {
     val backupRepository: BackupRepository by lazy { BackupRepository(this, database) }
     val settings: SettingsStore by lazy { SettingsStore(this) }
     val soundManager: SoundManager by lazy { SoundManager(this) }
+    override fun onCreate() {
+        super.onCreate()
+        CoroutineScope(Dispatchers.Main).launch { soundManager.initialize() }
+    }
 }

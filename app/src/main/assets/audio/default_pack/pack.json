@@ -1,0 +1,18 @@
+{
+  "name": "LAMMA effects",
+  "dialect": "none",
+  "clips": [
+    {
+      "id": "lamma_round",
+      "category": "ROUND_SFX",
+      "text": "",
+      "file": "round.wav"
+    },
+    {
+      "id": "lamma_celebration",
+      "category": "CELEBRATION_SFX",
+      "text": "",
+      "file": "celebration.wav"
+    }
+  ]
+}
