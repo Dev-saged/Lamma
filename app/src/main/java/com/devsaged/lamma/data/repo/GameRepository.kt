@@ -1,5 +1,6 @@
 package com.devsaged.lamma.data.repo
 
+import androidx.room.withTransaction
 import com.devsaged.lamma.data.db.LammaDatabase
 import com.devsaged.lamma.data.db.RoundEntity
 import com.devsaged.lamma.data.db.SessionEntity
@@ -74,7 +75,7 @@ class GameRepository(private val db: LammaDatabase) {
     suspend fun trixState(session: SessionEntity): TrixGameState {
         val rules = trixRulesOf(session)
         var state = TrixGameState(rules, session.kingdomOwnerSeat)
-        rounds(session.id)
+        effectiveRounds(session.id)
             .filter { it.kind == "trix_deal" }
             .forEach { row ->
                 val entry = json.decodeFromString(TrixDealEntry.serializer(), row.payloadJson!!)
@@ -83,38 +84,85 @@ class GameRepository(private val db: LammaDatabase) {
         return state
     }
 
-    suspend fun recordTrixDeal(session: SessionEntity, entry: TrixDealEntry): ValidationResult {
+    suspend fun recordTrixDeal(session: SessionEntity, entry: TrixDealEntry): ValidationResult = db.withTransaction {
         val rules = trixRulesOf(session)
         val state = trixState(session)
         val result = TrixEngine.validate(state, entry)
-        if (!result.isValid) return result
+        if (!result.isValid) return@withTransaction result
         val delta = TrixEngine.score(rules, entry)
         append(session, "trix_deal", json.encodeToString(TrixDealEntry.serializer(), entry), delta.perSeat)
         if (TrixEngine.advance(state, entry, delta).isGameOver) {
             completeSession(session.id, TrixEngine.winningTeam(rules, seatsOf(session).teamOfSeat,
                 TrixEngine.advance(state, entry, delta).totals))
         }
-        return result
+        result
     }
 
-    suspend fun recordTarneebRound(session: SessionEntity, entry: TarneebRoundEntry): ValidationResult {
+    suspend fun recordTarneebRound(session: SessionEntity, entry: TarneebRoundEntry): ValidationResult = db.withTransaction {
         val rules = tarneebRulesOf(session)
         val result = TarneebEngine.validate(rules, entry)
-        if (!result.isValid) return result
+        if (!result.isValid) return@withTransaction result
         val delta = TarneebEngine.score(rules, entry)
         append(session, "tarneeb_round", json.encodeToString(TarneebRoundEntry.serializer(), entry), delta.perSeat)
         val winner = TarneebEngine.winner(rules, entry, totals(session.id))
         if (winner != null) completeSession(session.id, winner)
-        return result
+        result
     }
 
-    /** Undo the latest scored row by appending its inverse. Audit trail preserved. */
-    suspend fun undo(session: SessionEntity): Boolean {
-        val last = rounds(session.id).lastOrNull { it.undoesSeq == null && it.kind != "redeal_marker" }
-            ?: return false
+    private fun activeEvents(rows: List<RoundEntity>): List<RoundEntity> {
+        val disabled = mutableSetOf<Int>()
+        return rows.asReversed().filter { row ->
+            if (row.seq in disabled) false else {
+                row.undoesSeq?.let(disabled::add)
+                true
+            }
+        }.asReversed()
+    }
+
+    suspend fun effectiveRounds(sessionId: Long): List<RoundEntity> = activeEvents(rounds(sessionId))
+        .filter { it.kind == "trix_deal" || it.kind == "tarneeb_round" }
+
+    /** Undo in reverse scoring order; negative compensations are never target rounds. */
+    suspend fun undo(session: SessionEntity): Boolean = db.withTransaction {
+        val last = effectiveRounds(session.id).lastOrNull() ?: return@withTransaction false
         val deltas: List<Int> = json.decodeFromString(last.deltasJson)
         append(session, "undo:" + last.kind, null, deltas.map { -it }, undoesSeq = last.seq)
-        return true
+        setOutcome(session.id, false, null)
+        true
+    }
+
+    suspend fun canRedo(sessionId: Long): Boolean = redoTarget(rounds(sessionId)) != null
+
+    private fun redoTarget(rows: List<RoundEntity>): RoundEntity? {
+        val latestBase = rows.lastOrNull { it.undoesSeq == null }?.seq ?: 0
+        return activeEvents(rows).lastOrNull { it.seq > latestBase && it.kind.startsWith("undo:") }
+    }
+
+    suspend fun redo(session: SessionEntity): Boolean = db.withTransaction {
+        val undone = redoTarget(rounds(session.id)) ?: return@withTransaction false
+        val inverse: List<Int> = json.decodeFromString(undone.deltasJson)
+        append(session, "redo", null, inverse.map { -it }, undoesSeq = undone.seq)
+        val winner: Int?
+        val finished: Boolean
+        if (session.family == GameFamily.TRIX.name) {
+            val state = trixState(session)
+            finished = state.isGameOver
+            winner = if (finished) TrixEngine.winningTeam(state.rules, seatsOf(session).teamOfSeat, state.totals) else null
+        } else {
+            val last = effectiveRounds(session.id).lastOrNull()
+            val entry = last?.payloadJson?.let { json.decodeFromString<TarneebRoundEntry>(it) }
+            winner = entry?.let { TarneebEngine.winner(tarneebRulesOf(session), it, totals(session.id)) }
+            finished = winner != null
+        }
+        setOutcome(session.id, finished, winner)
+        true
+    }
+
+    private suspend fun setOutcome(sessionId: Long, finished: Boolean, winner: Int?) {
+        db.sessions().byId(sessionId)?.let {
+            db.sessions().update(it.copy(status = if (finished) SessionStatus.COMPLETED.name else SessionStatus.ACTIVE.name,
+                winnerTeam = winner, updatedAt = System.currentTimeMillis()))
+        }
     }
 
     /**

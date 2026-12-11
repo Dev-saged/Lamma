@@ -117,4 +117,5 @@
     <string name="settings_offline_note">Works fully offline. Your data stays on your device.</string>
 
     <string name="players_new">New player name</string>
+    <string name="action_redo">Redo</string>
 </resources>

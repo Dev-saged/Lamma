@@ -117,4 +117,5 @@
     <string name="settings_offline_note">يعمل كاملًا دون إنترنت. بياناتك محفوظة على جهازك.</string>
 
     <string name="players_new">اسم لاعب جديد</string>
+    <string name="action_redo">إعادة</string>
 </resources>

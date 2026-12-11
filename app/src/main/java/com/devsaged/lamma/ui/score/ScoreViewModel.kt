@@ -27,6 +27,7 @@ data class ScoreUiState(
     val trixRules: TrixRules? = null,
     val tarneebRules: TarneebRules? = null,
     val lastValidation: ValidationResult? = null,
+    val canRedo: Boolean = false,
     val completed: Boolean = false,
     val winnerTeam: Int? = null,
 )
@@ -52,7 +53,8 @@ class ScoreViewModel(
                 session = s,
                 seats = repo.seatsOf(s),
                 totals = repo.totals(s.id),
-                rounds = repo.rounds(s.id).filter { it.undoesSeq == null },
+                rounds = repo.effectiveRounds(s.id),
+                canRedo = repo.canRedo(s.id),
                 trixState = if (isTrix) repo.trixState(s) else null,
                 trixRules = if (isTrix) repo.trixRulesOf(s) else null,
                 tarneebRules = if (!isTrix) repo.tarneebRulesOf(s) else null,
@@ -85,6 +87,13 @@ class ScoreViewModel(
     fun undo() {
         viewModelScope.launch {
             repo.session(sessionId)?.let { repo.undo(it) }
+            refresh()
+        }
+    }
+
+    fun redo() {
+        viewModelScope.launch {
+            repo.session(sessionId)?.let { repo.redo(it) }
             refresh()
         }
     }

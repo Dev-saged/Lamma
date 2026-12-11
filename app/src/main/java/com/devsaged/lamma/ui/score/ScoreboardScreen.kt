@@ -129,6 +129,11 @@ fun ScoreboardScreen(
                     }
                 }
             }
+            if (ui.canRedo) {
+                OutlinedButton(onClick = { vm.redo() }, modifier = Modifier.fillMaxWidth()) {
+                    Text(stringResource(R.string.action_redo))
+                }
+            }
             if (!ui.completed) {
                 Spacer(Modifier.height(8.dp))
                 OutlinedButton(onClick = { vm.finish() }, modifier = Modifier.fillMaxWidth()) {
