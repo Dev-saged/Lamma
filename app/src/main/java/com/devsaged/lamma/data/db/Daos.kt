@@ -42,5 +42,6 @@ interface RuleSetDao {
     @Insert suspend fun insert(r: RuleSetEntity): Long
     @Query("DELETE FROM custom_rulesets WHERE id = :id") suspend fun delete(id: Long)
     @Query("SELECT * FROM custom_rulesets ORDER BY name") fun observeAll(): Flow<List<RuleSetEntity>>
+    @Query("SELECT * FROM custom_rulesets ORDER BY id") suspend fun all(): List<RuleSetEntity>
     @Query("SELECT * FROM custom_rulesets WHERE id = :id") suspend fun byId(id: Long): RuleSetEntity?
 }
