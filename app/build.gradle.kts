@@ -68,6 +68,7 @@ android {
         testOptions.unitTests.all {
             it.maxHeapSize = "512m"
             providers.gradleProperty("lammaProofDir").orNull?.let { dir -> it.systemProperty("lamma.proof", dir) }
+            providers.gradleProperty("lammaPrivatePack").orNull?.let { pack -> it.systemProperty("lamma.privatePack", pack) }
             it.jvmArgs("-XX:ActiveProcessorCount=2")
             it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
         }

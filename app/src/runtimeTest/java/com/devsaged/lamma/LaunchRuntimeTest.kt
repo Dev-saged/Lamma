@@ -19,6 +19,7 @@ import com.devsaged.lamma.data.prefs.SettingsStore
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assume.assumeNotNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
@@ -61,6 +62,19 @@ class LaunchRuntimeTest {
                 TrixDealEntry(setOf(TrixContract.LTOOSH), tricks = listOf(2, 4, 3, 4)))
             assertEquals(true, result.isValid)
             assertEquals(listOf(-20, -60, -45, -70), repo.totals(session))
+        }
+    }
+
+    @Test fun `installs and removes a locally provided commentary pack without internet`() {
+        val source = System.getProperty("lamma.privatePack")
+        assumeNotNull(source)
+        val app = RuntimeEnvironment.getApplication() as LammaApp
+        runBlocking {
+            val name = File(checkNotNull(source)).inputStream().use { app.soundManager.install(it) }
+            assertEquals("Private playback test", name)
+            assertEquals(name, app.soundManager.packName())
+            app.soundManager.removePack()
+            assertEquals(null, app.soundManager.packName())
         }
     }
 
