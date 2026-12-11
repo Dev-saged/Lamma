@@ -138,4 +138,10 @@
     <string name="custom_bid_total">أقل مجموع الطلبات (صفر للإلغاء)</string>
     <string name="custom_kaboot">نقاط الكبوت</string>
     <string name="custom_kaboot_13">نقاط الكبوت عند طلب ١٣</string>
+    <string name="entry_card_leader">مين بدأ اللمّة؟</string>
+    <string name="entry_plain_queens">البنات غير المدبّلات لكل لاعب</string>
+    <string name="entry_doubled_queen">بنت مدبّلة %1$d</string>
+    <string name="entry_card_holder">مع مين كانت الورقة؟</string>
+    <string name="entry_card_taker">مين أخذ الورقة؟</string>
+    <string name="action_add_doubled_queen">أضف بنت مدبّلة</string>
 </resources>

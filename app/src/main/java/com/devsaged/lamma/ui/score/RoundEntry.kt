@@ -39,6 +39,7 @@ import com.devsaged.lamma.domain.trix.TrixContract
 import com.devsaged.lamma.domain.trix.TrixDealEntry
 import com.devsaged.lamma.domain.trix.TrixGameState
 import com.devsaged.lamma.domain.trix.KingResult
+import com.devsaged.lamma.domain.trix.DoubledQueen
 import com.devsaged.lamma.domain.validation.ValidationResult
 
 /** Fast Trix deal entry: contract(s), then only the fields those contracts need. */
@@ -58,6 +59,8 @@ fun TrixDealDialog(
     var kingTaker by remember { mutableStateOf(initial?.king?.takerSeat ?: 0) }
     var kingDoubled by remember { mutableStateOf(initial?.king?.doubled == true) }
     var kingHolder by remember { mutableStateOf(initial?.king?.holderSeat ?: 0) }
+    var kingLeader by remember { mutableStateOf(initial?.king?.leaderSeat ?: if (initial?.king?.holderLedIt == true) initial.king.holderSeat ?: -1 else -1) }
+    val doubledQueens = remember { mutableStateListOf(*initial?.doubledQueens.orEmpty().toTypedArray()) }
     val dinari = remember { mutableStateListOf(*Array(4) { initial?.dinari?.getOrNull(it)?.toString().orEmpty() }) }
     val queens = remember { mutableStateListOf(*Array(4) { initial?.queens?.getOrNull(it)?.toString().orEmpty() }) }
     val tricks = remember { mutableStateListOf(*Array(4) { initial?.tricks?.getOrNull(it)?.toString().orEmpty() }) }
@@ -100,7 +103,8 @@ fun TrixDealDialog(
                     if (state.rules.doublingEnabled) {
                         RowSwitch(stringResource(R.string.entry_doubled), kingDoubled) { kingDoubled = it }
                         if (kingDoubled) {
-                            SeatPicker(stringResource(R.string.entry_king_holder), seats, kingHolder) { kingHolder = it }
+                            SeatPicker(stringResource(R.string.entry_king_holder), seats, kingHolder) { kingHolder = it; kingLeader = -1 }
+                            if (kingHolder == kingTaker) SeatPicker(stringResource(R.string.entry_card_leader), seats, kingLeader) { kingLeader = it }
                         }
                     }
                 }
@@ -110,7 +114,34 @@ fun TrixDealDialog(
                 }
                 if (TrixContract.BANAT in selected) {
                     SectionLabel(stringResource(R.string.contract_banat))
+                    Text(stringResource(R.string.entry_plain_queens))
                     PerSeatNumbers(seats, queens)
+                    if (state.rules.doublingEnabled) {
+                        doubledQueens.forEachIndexed { index, item ->
+                            SectionLabel(stringResource(R.string.entry_doubled_queen, index + 1))
+                            SeatPicker(stringResource(R.string.entry_card_holder), seats, item.holderSeat) { holder ->
+                                doubledQueens[index] = item.copy(holderSeat = holder, holderSelfTook = holder == item.takerSeat,
+                                    holderLedIt = false, leaderSeat = null)
+                            }
+                            SeatPicker(stringResource(R.string.entry_card_taker), seats, item.takerSeat) { taker ->
+                                doubledQueens[index] = item.copy(takerSeat = taker, holderSelfTook = taker == item.holderSeat,
+                                    holderLedIt = false, leaderSeat = null)
+                            }
+                            if (item.holderSelfTook) {
+                                SeatPicker(stringResource(R.string.entry_card_leader), seats, item.leaderSeat ?: -1) { leader ->
+                                    doubledQueens[index] = item.copy(leaderSeat = leader, holderLedIt = leader == item.holderSeat)
+                                }
+                            }
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            OutlinedButton(enabled = doubledQueens.size < 4, onClick = { doubledQueens.add(DoubledQueen(-1, -1)) }) {
+                                Text(stringResource(R.string.action_add_doubled_queen))
+                            }
+                            if (doubledQueens.isNotEmpty()) OutlinedButton(onClick = { doubledQueens.removeAt(doubledQueens.lastIndex) }) {
+                                Text(stringResource(R.string.action_delete))
+                            }
+                        }
+                    }
                 }
                 if (TrixContract.LTOOSH in selected) {
                     SectionLabel(stringResource(R.string.contract_ltoosh))
@@ -135,9 +166,12 @@ fun TrixDealDialog(
                     contracts = selected.toSet(),
                     king = if (TrixContract.KING_OF_HEARTS in selected)
                         KingResult(takerSeat = kingTaker, doubled = kingDoubled,
-                            holderSeat = if (kingDoubled) kingHolder else null)
+                            holderSeat = if (kingDoubled) kingHolder else null,
+                            holderSelfTook = kingDoubled && kingHolder == kingTaker,
+                            holderLedIt = kingDoubled && kingHolder == kingTaker && kingLeader == kingHolder,
+                            leaderSeat = kingLeader.takeIf { kingDoubled && kingHolder == kingTaker && it in 0..3 })
                     else null,
-                    doubledQueens = if (TrixContract.BANAT in selected) initial?.doubledQueens.orEmpty() else emptyList(),
+                    doubledQueens = if (TrixContract.BANAT in selected) doubledQueens.toList() else emptyList(),
                     dinari = if (TrixContract.DINARI in selected) dinari.map { it.toIntOrNull() ?: -1 } else null,
                     queens = if (TrixContract.BANAT in selected) queens.map { it.toIntOrNull() ?: -1 } else null,
                     tricks = if (TrixContract.LTOOSH in selected) tricks.map { it.toIntOrNull() ?: -1 } else null,

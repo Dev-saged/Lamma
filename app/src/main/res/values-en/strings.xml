@@ -138,4 +138,10 @@
     <string name="custom_bid_total">Minimum combined bids (0 disables)</string>
     <string name="custom_kaboot">Sweep points</string>
     <string name="custom_kaboot_13">Sweep points when bidding 13</string>
+    <string name="entry_card_leader">Who led the trick?</string>
+    <string name="entry_plain_queens">Undoubled queens per player</string>
+    <string name="entry_doubled_queen">Doubled queen %1$d</string>
+    <string name="entry_card_holder">Who held the card?</string>
+    <string name="entry_card_taker">Who took the card?</string>
+    <string name="action_add_doubled_queen">Add doubled queen</string>
 </resources>

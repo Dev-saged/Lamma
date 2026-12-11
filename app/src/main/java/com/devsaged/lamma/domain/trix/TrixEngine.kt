@@ -70,6 +70,14 @@ object TrixEngine {
             }
         }
 
+        fun checkDoubledCard(holder: Int?, taker: Int, selfTook: Boolean, selfLed: Boolean, leader: Int?) {
+            val valid = holder in 0..3 && taker in 0..3 && selfTook == (holder == taker) &&
+                (!selfLed || selfTook) && (leader == null || leader in 0..3) &&
+                (!selfTook || selfLed || (leader != null && leader != holder))
+            if (!valid) issues += issue("DOUBLE_CONFLICT", "تفاصيل التدبيل متعارضة",
+                "Doubled card details are inconsistent", "راجع حامل الورقة وآخذها وبادئ اللمّة", "Check holder, taker and trick leader")
+        }
+
         if (TrixContract.KING_OF_HEARTS in entry.contracts) {
             val k = entry.king
             if (k == null) {
@@ -78,6 +86,7 @@ object TrixEngine {
             } else {
                 if (k.takerSeat !in 0..3) issues += issue("SEAT_RANGE", "رقم مقعد غير صالح",
                     "Invalid seat number", "اختر لاعبًا من الأربعة", "Pick one of the four players")
+                if (k.doubled) checkDoubledCard(k.holderSeat, k.takerSeat, k.holderSelfTook, k.holderLedIt, k.leaderSeat)
                 if (k.doubled && !rules.doublingEnabled) issues += issue("DOUBLE_DISABLED",
                     "التدبيل غير مفعّل في هذا النظام", "Doubling is not enabled in this system",
                     "سجّل الجولة بدون تدبيل", "Record the deal without doubling")
@@ -113,6 +122,7 @@ object TrixEngine {
                     "BANAT_RANGE", "قيم البنات غير منطقية", "Queens values are implausible",
                     "كل لاعب بين 0 و4 بنات", "Each player holds 0 to 4 queens") }
                 doubled.forEach { dq ->
+                    checkDoubledCard(dq.holderSeat, dq.takerSeat, dq.holderSelfTook, dq.holderLedIt, dq.leaderSeat)
                     if (!rules.doublingEnabled) issues += issue("DOUBLE_DISABLED",
                         "التدبيل غير مفعّل في هذا النظام", "Doubling is not enabled in this system",
                         "سجّل الجولة بدون تدبيل", "Record the deal without doubling")
@@ -152,12 +162,12 @@ object TrixEngine {
                             k.holderSelfTook && k.holderLedIt ->
                                 delta[holder] += rules.kingPenalty // -75, no bonus
                             k.holderSelfTook -> {
-                                delta[holder] += KING_DOUBLED_TAKER
-                                delta[requireNotNull(k.leaderSeat)] += KING_DOUBLED_HOLDER_BONUS
+                                delta[holder] += 2 * rules.kingPenalty
+                                delta[requireNotNull(k.leaderSeat)] -= rules.kingPenalty
                             }
                             else -> {
-                                delta[k.takerSeat] += KING_DOUBLED_TAKER
-                                delta[holder] += KING_DOUBLED_HOLDER_BONUS
+                                delta[k.takerSeat] += 2 * rules.kingPenalty
+                                delta[holder] -= rules.kingPenalty
                             }
                         }
                     }
@@ -174,12 +184,12 @@ object TrixEngine {
                             dq.holderSelfTook && dq.holderLedIt ->
                                 delta[dq.holderSeat] += rules.banatPerQueen // -25, no bonus
                             dq.holderSelfTook -> {
-                                delta[dq.holderSeat] += QUEEN_DOUBLED_TAKER
-                                delta[requireNotNull(dq.leaderSeat)] += QUEEN_DOUBLED_HOLDER_BONUS
+                                delta[dq.holderSeat] += 2 * rules.banatPerQueen
+                                delta[requireNotNull(dq.leaderSeat)] -= rules.banatPerQueen
                             }
                             else -> {
-                                delta[dq.takerSeat] += QUEEN_DOUBLED_TAKER
-                                delta[dq.holderSeat] += QUEEN_DOUBLED_HOLDER_BONUS
+                                delta[dq.takerSeat] += 2 * rules.banatPerQueen
+                                delta[dq.holderSeat] -= rules.banatPerQueen
                             }
                         }
                     }
