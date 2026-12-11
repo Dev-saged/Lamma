@@ -1,6 +1,8 @@
 package com.devsaged.lamma.ui.score
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -83,23 +85,27 @@ fun ScoreboardScreen(
             Column(Modifier.fillMaxSize().padding(padding)) { }
             return@Scaffold
         }
-        Column(Modifier.fillMaxSize().padding(padding).padding(16.dp)) {
-            // Standings
-            val standings = ui.totals.indices.sortedByDescending { ui.totals[it] }
-            val leader = standings.first()
-            val last = standings.last()
+        Column(Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(16.dp)) {
+            val highest = ui.totals.max()
+            val lowest = ui.totals.min()
+            val latest = ui.rounds.lastOrNull()?.let { app.gameRepository.json.decodeFromString<List<Int>>(it.deltasJson) }
+            if (ui.trixState != null && !ui.completed) {
+                Text(stringResource(R.string.score_kingdom_owner, seats.seats[ui.trixState.kingdomOwnerSeat]))
+                Spacer(Modifier.height(6.dp))
+            }
             seats.seats.forEachIndexed { seat, name ->
-                val isLeader = seat == leader && ui.totals[leader] != ui.totals[last]
-                val isLast = seat == last && ui.totals[leader] != ui.totals[last]
+                val score = ui.totals[seat]
                 PlayerScoreRow(
                     name = name,
-                    total = ui.totals[seat],
-                    rank = standings.indexOf(seat) + 1,
+                    total = score,
+                    rank = ui.totals.count { it > score } + 1,
                     highlight = when {
-                        isLeader -> RowHighlight.LEADER
-                        isLast -> RowHighlight.LAST
+                        highest == lowest -> RowHighlight.NONE
+                        score == highest -> RowHighlight.LEADER
+                        score == lowest -> RowHighlight.LAST
                         else -> RowHighlight.NONE
                     },
+                    previous = latest?.get(seat)?.let { score - it },
                 )
                 Spacer(Modifier.height(6.dp))
             }
@@ -115,7 +121,7 @@ fun ScoreboardScreen(
                 }
                 Spacer(Modifier.height(8.dp))
             }
-            Spacer(Modifier.weight(1f))
+            Spacer(Modifier.height(12.dp))
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = { vm.undo() }, enabled = ui.rounds.isNotEmpty(),
                     modifier = Modifier.weight(1f)) {
@@ -183,7 +189,7 @@ fun ScoreboardScreen(
 enum class RowHighlight { NONE, LEADER, LAST }
 
 @Composable
-fun PlayerScoreRow(name: String, total: Int, rank: Int, highlight: RowHighlight) {
+fun PlayerScoreRow(name: String, total: Int, rank: Int, highlight: RowHighlight, previous: Int? = null) {
     val colors = when (highlight) {
         RowHighlight.LEADER -> CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.primaryContainer)
@@ -199,7 +205,11 @@ fun PlayerScoreRow(name: String, total: Int, rank: Int, highlight: RowHighlight)
             Text("$rank", style = MaterialTheme.typography.titleMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(end = 12.dp))
-            Text(name, style = MaterialTheme.typography.titleMedium, modifier = Modifier.weight(1f))
+            Column(Modifier.weight(1f)) {
+                Text(name, style = MaterialTheme.typography.titleMedium)
+                if (previous != null) Text(stringResource(R.string.score_previous, formatScore(previous)),
+                    style = MaterialTheme.typography.bodySmall)
+            }
             Text(formatScore(total), style = MaterialTheme.typography.titleLarge,
                 fontWeight = FontWeight.Bold)
         }
@@ -229,8 +239,13 @@ fun winnerText(ui: ScoreUiState): String {
             .joinToString(" · ") { seats.seats[it] }
         stringResource(R.string.score_winner_team, names)
     } else {
-        val top = ui.totals.indices.maxByOrNull { ui.totals[it] } ?: 0
-        stringResource(R.string.score_winner_player, seats.seats[top])
+        if (ui.session?.family == GameFamily.TARNEEB.name || ui.trixRules?.partnership == true) {
+            stringResource(R.string.score_no_decided_winner)
+        } else {
+            val leaders = ui.totals.indices.filter { ui.totals[it] == ui.totals.max() }
+            if (leaders.size == 1) stringResource(R.string.score_winner_player, seats.seats[leaders.single()])
+            else stringResource(R.string.score_no_decided_winner)
+        }
     }
 }
 

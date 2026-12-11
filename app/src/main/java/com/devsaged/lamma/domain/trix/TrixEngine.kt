@@ -231,8 +231,9 @@ object TrixEngine {
     fun winningTeam(rules: TrixRules, teamOfSeat: List<Int>, totals: List<Int>): Int? {
         if (!rules.partnership) return null
         if (rules.partnershipWorstLoses) {
-            val worstSeat = totals.indices.minByOrNull { totals[it] } ?: return null
-            return 1 - teamOfSeat[worstSeat]
+            val lowest = totals.minOrNull() ?: return null
+            val worstTeams = totals.indices.filter { totals[it] == lowest }.map { teamOfSeat[it] }.distinct()
+            return worstTeams.singleOrNull()?.let { 1 - it }
         }
         val t0 = totals.filterIndexed { i, _ -> teamOfSeat[i] == 0 }.sum()
         val t1 = totals.filterIndexed { i, _ -> teamOfSeat[i] == 1 }.sum()

@@ -157,4 +157,7 @@
     <string name="stats_partnership_row">%1$s: فوز %2$d من %3$d</string>
     <string name="stats_meetings">المواجهات</string>
     <string name="stats_meeting_row">%1$d مواجهة، %2$s فاز %3$d، و%4$s فاز %5$d</string>
+    <string name="score_kingdom_owner">صاحب المملكة: %1$s</string>
+    <string name="score_previous">قبل الجولة: %1$s</string>
+    <string name="score_no_decided_winner">الجلسة منتهية بلا فائز محسوم</string>
 </resources>

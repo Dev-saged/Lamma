@@ -157,4 +157,7 @@
     <string name="stats_partnership_row">%1$s: %2$d wins in %3$d sessions</string>
     <string name="stats_meetings">Head to head</string>
     <string name="stats_meeting_row">%1$d meetings, %2$s won %3$d, %4$s won %5$d</string>
+    <string name="score_kingdom_owner">Kingdom owner: %1$s</string>
+    <string name="score_previous">Before the round: %1$s</string>
+    <string name="score_no_decided_winner">Session ended without a decided winner</string>
 </resources>

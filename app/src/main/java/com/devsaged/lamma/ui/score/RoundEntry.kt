@@ -1,6 +1,7 @@
 package com.devsaged.lamma.ui.score
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -81,7 +82,7 @@ fun TrixDealDialog(
         text = {
             Column(Modifier.verticalScroll(rememberScrollState()).heightIn(max = 480.dp)) {
                 Text(stringResource(R.string.entry_choose_contract), style = MaterialTheme.typography.titleSmall)
-                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     remaining.forEach { c ->
                         FilterChip(
                             selected = c in selected,
@@ -242,7 +243,7 @@ fun TarneebRoundDialog(
                         }
                         if (rules.doubleRedoubleEnabled) {
                             SectionLabel(stringResource(R.string.entry_multiplier))
-                            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                                 listOf(1, 2, 4).forEach { m ->
                                     FilterChip(selected = multiplier == m, onClick = { multiplier = m },
                                         label = { Text("x$m") })
@@ -293,7 +294,7 @@ private fun SectionLabel(text: String) {
 @Composable
 private fun SeatPicker(label: String, seats: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     Text(label, style = MaterialTheme.typography.bodyMedium)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         seats.forEachIndexed { i, n ->
             FilterChip(selected = selected == i, onClick = { onSelect(i) }, label = { Text(n) })
         }
@@ -303,7 +304,7 @@ private fun SeatPicker(label: String, seats: List<String>, selected: Int, onSele
 @Composable
 private fun SuitPicker(selected: Suit, onSelect: (Suit) -> Unit) {
     Text(stringResource(R.string.entry_trump), style = MaterialTheme.typography.bodyMedium)
-    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
         Suit.entries.forEach { s ->
             FilterChip(selected = selected == s, onClick = { onSelect(s) }, label = {
                 Text(stringResource(when (s) {
