@@ -201,4 +201,6 @@
     <string name="audit_correction">Round correction</string>
     <string name="audit_score">Score entry</string>
     <string name="audit_line">#%1$d · %2$s</string>
+    <string name="home_history">Completed sessions</string>
+    <string name="home_tap_to_review">Tap to review scores and round history</string>
 </resources>

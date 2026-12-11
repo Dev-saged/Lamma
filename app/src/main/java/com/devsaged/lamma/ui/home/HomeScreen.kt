@@ -68,9 +68,8 @@ fun HomeScreen(
 ) {
     val sessions by app.gameRepository.observeSessions()
         .collectAsState(initial = emptyList())
-    val active = remember(sessions) {
-        sessions.filter { it.status == SessionStatus.ACTIVE.name }
-    }
+    val active = remember(sessions) { sessions.filter { it.status == SessionStatus.ACTIVE.name } }
+    val history = remember(sessions) { sessions.filter { it.status == SessionStatus.COMPLETED.name } }
 
     Scaffold(
         topBar = {
@@ -107,6 +106,14 @@ fun HomeScreen(
                 items(gameCatalog, key = { it.key }) { g ->
                     GameCard(g, onNewSession)
                 }
+                if (history.isNotEmpty()) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Text(stringResource(R.string.home_history), style = MaterialTheme.typography.titleMedium)
+                    }
+                    items(history, key = { "history-${it.id}" }, span = { GridItemSpan(maxLineSpan) }) { session ->
+                        ActiveSessionCard(session, gameCatalog, onContinue)
+                    }
+                }
             }
             Row(
                 Modifier.fillMaxWidth().padding(bottom = 12.dp),
@@ -141,7 +148,7 @@ private fun ActiveSessionCard(s: SessionEntity, catalog: List<GameEntry>, onCont
             Column(Modifier.weight(1f)) {
                 Text(game?.let { stringResource(it.titleRes) } ?: s.gameKey,
                     style = MaterialTheme.typography.titleMedium)
-                Text(stringResource(R.string.home_tap_to_continue),
+                Text(stringResource(if (s.status == SessionStatus.ACTIVE.name) R.string.home_tap_to_continue else R.string.home_tap_to_review),
                     style = MaterialTheme.typography.bodySmall)
             }
         }
