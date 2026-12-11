@@ -1,5 +1,7 @@
 package com.devsaged.lamma.ui.stats
 
+import androidx.compose.foundation.Canvas
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -31,6 +33,7 @@ import com.devsaged.lamma.domain.model.SessionStatus
 import com.devsaged.lamma.domain.stats.StatsCalculator
 import com.devsaged.lamma.ui.home.gameCatalog
 import kotlinx.serialization.json.Json
+import kotlinx.serialization.decodeFromString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -51,7 +54,7 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
         }
     }
     // Totals per session are loaded lazily for completed ones.
-    var withTotals by remember { androidx.compose.runtime.mutableStateOf(summaries) }
+    var withTotals by remember { androidx.compose.runtime.mutableStateOf(emptyList<StatsCalculator.SessionSummary>()) }
     androidx.compose.runtime.LaunchedEffect(summaries) {
         withTotals = summaries.map { sum ->
             if (sum.completed) sum.copy(totals = repo.totals(sum.sessionId)) else sum
@@ -61,6 +64,15 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
     val completed = withTotals.filter { it.completed }
     val board = remember(withTotals) { StatsCalculator.leaderboard(withTotals) }
     val perGame = remember(withTotals) { StatsCalculator.perGame(withTotals) }
+    val recent = completed.firstOrNull()
+    var trajectory by remember { androidx.compose.runtime.mutableStateOf(emptyList<List<Int>>()) }
+    androidx.compose.runtime.LaunchedEffect(recent) {
+        trajectory = recent?.let { summary ->
+            StatsCalculator.timeline(repo.effectiveRounds(summary.sessionId).map {
+                json.decodeFromString<List<Int>>(it.deltasJson)
+            })
+        } ?: emptyList()
+    }
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_stats)) }) }) { padding ->
         Column(
@@ -96,6 +108,14 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
                     }
                 }
             }
+            if (recent != null && trajectory.isNotEmpty()) {
+                Card(Modifier.fillMaxWidth()) {
+                    Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Text(stringResource(R.string.stats_progress), style = MaterialTheme.typography.titleMedium)
+                        ScoreProgressChart(trajectory, recent.seats)
+                    }
+                }
+            }
             board.firstOrNull()?.let { top ->
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp)) {
@@ -113,5 +133,31 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
                 Text(stringResource(R.string.action_back))
             }
         }
+    }
+}
+
+@Composable
+private fun ScoreProgressChart(values: List<List<Int>>, names: List<String>) {
+    val scheme = MaterialTheme.colorScheme
+    val colors = listOf(scheme.primary, scheme.tertiary, scheme.error, scheme.secondary)
+    val series = listOf(listOf(0, 0, 0, 0)) + values
+    val low = series.minOf { it.min() }
+    val high = series.maxOf { it.max() }
+    Canvas(Modifier.fillMaxWidth().height(128.dp)) {
+        fun point(index: Int, score: Int): Offset = Offset(
+            size.width * index / series.lastIndex,
+            if (high <= low) size.height / 2f else size.height * (high - score).toFloat() / (high - low),
+        )
+        drawLine(scheme.outlineVariant, point(0, 0), point(series.lastIndex, 0), strokeWidth = 1.dp.toPx())
+        for (seat in 0..3) {
+            for (index in 1..series.lastIndex) {
+                drawLine(colors[seat], point(index - 1, series[index - 1][seat]),
+                    point(index, series[index][seat]), strokeWidth = 2.dp.toPx())
+            }
+            drawCircle(colors[seat], radius = 3.dp.toPx(), center = point(series.lastIndex, series.last()[seat]))
+        }
+    }
+    names.forEachIndexed { index, name ->
+        Text("$name: ${values.last()[index]}", color = colors[index], style = MaterialTheme.typography.bodySmall)
     }
 }

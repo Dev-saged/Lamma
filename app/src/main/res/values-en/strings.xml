@@ -125,4 +125,5 @@
     <string name="backup_exported">Backup exported.</string>
     <string name="backup_imported">Sessions imported.</string>
     <string name="backup_error">Backup could not be completed. Check the file and try again.</string>
+    <string name="stats_progress">Score progression in the latest completed session</string>
 </resources>
