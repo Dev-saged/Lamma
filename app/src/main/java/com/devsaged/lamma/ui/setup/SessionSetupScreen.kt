@@ -103,6 +103,9 @@ fun SessionSetupScreen(
     var worstLoses by remember { mutableStateOf<Boolean?>(null) }
     var swappedPenalties by remember { mutableStateOf<Boolean?>(null) }
     var fixedOrder by remember { mutableStateOf<Boolean?>(null) }
+    var firstKingdom by remember { mutableStateOf(1) }
+    val alreadyPlayed = remember { mutableStateListOf<TrixContract>() }
+    val documentedOrder = listOf(TrixContract.TRIX, TrixContract.BANAT, TrixContract.KING_OF_HEARTS, TrixContract.DINARI, TrixContract.LTOOSH)
     val canFixOrder = isTrix && !baseGameKey.contains("COMPLEX")
 
     Scaffold(
@@ -137,6 +140,10 @@ fun SessionSetupScreen(
                 }
             }
             if (isTrix) {
+                Text(stringResource(R.string.setup_choose_kingdom))
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    for (kingdom in 1..4) FilterChip(kingdom == firstKingdom, { firstKingdom = kingdom }, { Text(kingdom.toString()) })
+                }
                 Text(stringResource(R.string.setup_kingdom_owner), style = MaterialTheme.typography.titleMedium)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     names.forEachIndexed { i, n ->
@@ -153,7 +160,21 @@ fun SessionSetupScreen(
                 RuleChoice(swappedPenalties, { swappedPenalties = it }, R.string.trix_swapped_penalties, R.string.trix_standard_penalties)
                 if (canFixOrder) {
                     Text(stringResource(R.string.setup_trix_order))
-                    RuleChoice(fixedOrder, { fixedOrder = it }, R.string.trix_jordan_order, R.string.trix_free_order)
+                    RuleChoice(fixedOrder, { fixedOrder = it; alreadyPlayed.clear() }, R.string.trix_jordan_order, R.string.trix_free_order)
+                }
+                Text(stringResource(R.string.setup_played_contracts))
+                val labels = mapOf(TrixContract.TRIX to R.string.contract_trix, TrixContract.BANAT to R.string.contract_banat,
+                    TrixContract.KING_OF_HEARTS to R.string.contract_king, TrixContract.DINARI to R.string.contract_dinari,
+                    TrixContract.LTOOSH to R.string.contract_ltoosh)
+                val contractOptions = if (fixedOrder == true) documentedOrder else TrixContract.entries
+                contractOptions.forEachIndexed { index, contract ->
+                    FilterChip(contract in alreadyPlayed, {
+                        if (fixedOrder == true) {
+                            val count = if (alreadyPlayed.size == index + 1) index else index + 1
+                            alreadyPlayed.clear(); alreadyPlayed.addAll(documentedOrder.take(count))
+                        } else if (contract in alreadyPlayed) alreadyPlayed.remove(contract)
+                        else if (alreadyPlayed.size < 4) alreadyPlayed.add(contract)
+                    }, { Text(stringResource(labels.getValue(contract))) }, enabled = fixedOrder != true || index < 4)
                 }
                 if (isPartnership) {
                     Text(stringResource(R.string.setup_partnership_rule))
@@ -264,8 +285,8 @@ fun SessionSetupScreen(
                                         base.copy(doublingEnabled = trixDoubling == true, partnershipWorstLoses = worstLoses == true,
                                             dinariPerCard = if (swappedPenalties == true) -15 else -10,
                                             ltooshPerTrick = if (swappedPenalties == true) -10 else -15,
-                                            fixedContractOrder = if (fixedOrder == true) listOf(TrixContract.TRIX, TrixContract.BANAT,
-                                                TrixContract.KING_OF_HEARTS, TrixContract.DINARI, TrixContract.LTOOSH) else null))
+                                            fixedContractOrder = if (fixedOrder == true) documentedOrder else null,
+                                            firstKingdom = firstKingdom, firstKingdomPlayed = alreadyPlayed.toSet()))
                                 }
                                 else -> {
                                     val base = when (baseGameKey) {

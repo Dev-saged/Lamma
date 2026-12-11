@@ -83,7 +83,7 @@ class GameRepository(private val db: LammaDatabase) {
     suspend fun trixState(session: SessionEntity): TrixGameState {
         val rules = trixRulesOf(session)
         val opening = scoreHistory(session.id).first()
-        var state = TrixGameState(rules, session.kingdomOwnerSeat, totals = opening)
+        var state = TrixGameState.atOpening(rules, session.kingdomOwnerSeat, opening)
         effectiveRounds(session.id)
             .filter { it.kind == "trix_deal" }
             .forEach { row ->

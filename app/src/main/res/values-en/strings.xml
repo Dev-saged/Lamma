@@ -36,7 +36,7 @@
     <string name="setup_player_n">Player %1$d</string>
     <string name="setup_teams">Teams</string>
     <string name="setup_teams_hint">Facing players are partners: %1$s with %2$s against %3$s with %4$s</string>
-    <string name="setup_kingdom_owner">First kingdom owner (holds the 7 of hearts)</string>
+    <string name="setup_kingdom_owner">Current kingdom owner</string>
     <string name="setup_trix_doubling">Doubling (King of Hearts and Queens)</string>
     <string name="setup_target_score">Target score to win</string>
     <string name="setup_starting_score">Starting score per player</string>
@@ -188,4 +188,6 @@
     <string name="setup_opening_invalid">Check the opening balances. In team scoring, both partners must have the same opening balance.</string>
     <string name="setup_starting_round">Starting round number</string>
     <string name="setup_round_invalid">Enter a round number between 1 and 999.</string>
+    <string name="setup_choose_kingdom">Current kingdom</string>
+    <string name="setup_played_contracts">Contracts already played in this kingdom</string>
 </resources>

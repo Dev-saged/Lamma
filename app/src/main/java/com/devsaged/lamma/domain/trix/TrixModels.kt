@@ -24,8 +24,15 @@ data class TrixRules(
     val partnershipWorstLoses: Boolean = false,
     /** Fixed contract order per kingdom (regional option, e.g. Jordan). Null = dealer chooses. */
     val fixedContractOrder: List<TrixContract>? = null,
+    val firstKingdom: Int = 1,
+    val firstKingdomPlayed: Set<TrixContract> = emptySet(),
 ) {
     init {
+        require(listOf(kingPenalty, dinariPerCard, banatPerQueen, ltooshPerTrick).all { it in -999..-1 })
+        require(firstKingdom in 1..4 && firstKingdomPlayed.size < 5)
+        require(fixedContractOrder == null || fixedContractOrder.size == 5 && fixedContractOrder.toSet().size == 5)
+        require(fixedContractOrder == null || firstKingdomPlayed == fixedContractOrder.take(firstKingdomPlayed.size).toSet())
+        require(trixPlacement.all { it in 0..999 } && trixPlacement.zipWithNext().all { (a, b) -> a > b })
         require(trixPlacement.size == 4) { "Trix placement scores must cover four places" }
     }
 
@@ -87,6 +94,11 @@ data class TrixGameState(
     val completedKingdoms: Int = 0,
     val totals: List<Int> = listOf(0, 0, 0, 0),
 ) {
+    companion object {
+        fun atOpening(rules: TrixRules, ownerSeat: Int, totals: List<Int> = listOf(0, 0, 0, 0)) =
+            TrixGameState(rules, ownerSeat, rules.firstKingdomPlayed, rules.firstKingdom - 1, totals)
+    }
+
     val remainingContracts: Set<TrixContract>
         get() = TrixContract.entries.toSet() - playedContracts
 

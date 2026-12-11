@@ -165,7 +165,7 @@ class BackupRepository(private val context: Context, private val db: LammaDataba
             }
             require(sums.contentEquals(effectiveSums) && sums.all { it in -10_000_000L..10_000_000L })
             if (trix != null) {
-                var state = com.devsaged.lamma.domain.trix.TrixGameState(trix, session.kingdomOwnerSeat)
+                var state = com.devsaged.lamma.domain.trix.TrixGameState.atOpening(trix, session.kingdomOwnerSeat)
                 for (round in effective.filter { it.kind == "trix_deal" }) {
                     val entry = json.decodeFromString<com.devsaged.lamma.domain.trix.TrixDealEntry>(requireNotNull(round.payloadJson))
                     require(com.devsaged.lamma.domain.trix.TrixEngine.validate(state, entry).isValid)

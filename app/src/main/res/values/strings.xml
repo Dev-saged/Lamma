@@ -36,7 +36,7 @@
     <string name="setup_player_n">اللاعب %1$d</string>
     <string name="setup_teams">الفرق</string>
     <string name="setup_teams_hint">المتقابلان شركاء: %1$s مع %2$s ضد %3$s مع %4$s</string>
-    <string name="setup_kingdom_owner">صاحب المملكة الأولى (معه 7 الكبة)</string>
+    <string name="setup_kingdom_owner">صاحب المملكة الحالية</string>
     <string name="setup_trix_doubling">التدبيل (شايب الكبة والبنات)</string>
     <string name="setup_target_score">النقاط المستهدفة للفوز</string>
     <string name="setup_starting_score">نقطة البداية لكل لاعب</string>
@@ -188,4 +188,6 @@
     <string name="setup_opening_invalid">تحقّق من النقاط الافتتاحية. إذا كان الحساب للفريق، أدخل نفس الرصيد للشريكين.</string>
     <string name="setup_starting_round">رقم الجولة الابتدائية</string>
     <string name="setup_round_invalid">أدخل رقم جولة بين ١ و٩٩٩.</string>
+    <string name="setup_choose_kingdom">المملكة الحالية</string>
+    <string name="setup_played_contracts">العقود الملعوبة بالمملكة الحالية</string>
 </resources>
