@@ -49,6 +49,7 @@ data class TarneebRules(
     val partnerMustBePositiveToWin: Boolean = false,
     val bid13DecidesGame: Boolean = false,
     val qualifiedTieBreak: QualifiedTieBreak = QualifiedTieBreak.TEAM_TOTAL,
+    val tieEndsTeamGame: Boolean = false,
     /** Classic detail: 13 becomes biddable only once the auction reaches 10. */
     val thirteenRequiresBiddingReached10: Boolean = false,
     /** Egyptian: a failed 13 contract costs 16, not 13 (classic costs the bid). */

@@ -232,4 +232,9 @@ class TarneebEngineTest {
         assertFalse(TarneebEngine.validate(egyptian, round.copy(outOfCallSeats = setOf(0))).isValid)
         assertFalse(TarneebEngine.validate(classic, valid).isValid)
     }
+    @Test fun `Masrawy records a draw only on equal team totals at target`() {
+        assertTrue(TarneebEngine.isTerminalDraw(egyptian, listOf(31, 31, 31, 31)))
+        assertFalse(TarneebEngine.isTerminalDraw(egyptian, listOf(30, 30, 30, 30)))
+        assertFalse(TarneebEngine.isTerminalDraw(classic, listOf(41, 41, 41, 41)))
+    }
 }

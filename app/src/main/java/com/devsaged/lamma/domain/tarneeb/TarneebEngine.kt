@@ -163,6 +163,9 @@ object TarneebEngine {
      * Did the game end, and who won? Returns team 0/1, or null if play continues.
      * [totals] are running per-seat totals after the round.
      */
+    fun isTerminalDraw(rules: TarneebRules, totals: List<Int>): Boolean =
+        !rules.individualBidding && rules.tieEndsTeamGame && totals[0] == totals[1] && totals[0] >= rules.targetScore
+
     fun winner(rules: TarneebRules, entry: TarneebRoundEntry, totals: List<Int>): Int? {
         // 400 rule: a bid of 13 decides the whole game at the end of its round.
         if (rules.bid13DecidesGame && !entry.redeal) {

@@ -94,6 +94,7 @@ object RulePresets {
         doubleRedoubleEnabled = true,
         outOfCallEnabled = true,
         dakakRuleEnabled = false,
+        tieEndsTeamGame = true,
         failedBid13UsesKabootValue = true,
     )
 
