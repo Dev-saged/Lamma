@@ -94,6 +94,7 @@ fun SessionSetupScreen(
     val names = remember { mutableStateListOf("", "", "", "") }
     var kingdomOwner by remember { mutableStateOf(0) }
     val openingScores = remember { mutableStateListOf("0", "0", "0", "0") }
+    var firstRound by remember { mutableStateOf("1") }
     var creating by remember { mutableStateOf(false) }
 
     // Editable rule fields (review before the session starts, per the house rules).
@@ -203,6 +204,7 @@ fun SessionSetupScreen(
                         }
                     }
                 }
+                RuleNumber(firstRound, { firstRound = it }, R.string.setup_starting_round)
                 OutlinedTextField(
                     value = tarneebTarget,
                     onValueChange = { tarneebTarget = it.filter(Char::isDigit).take(3) },
@@ -231,7 +233,8 @@ fun SessionSetupScreen(
             val scoresValid = openingScores.all { it.toIntOrNull()?.let { value -> value in -9999..9999 } == true } &&
                 (isTrix || (customBase?.individualBidding ?: (baseGameKey in setOf("TARNEEB_SYRIAN41", "TARNEEB_SYRIAN41_EXPOSED", "TARNEEB_400"))) ||
                     (openingScores[0].toIntOrNull() == openingScores[2].toIntOrNull() && openingScores[1].toIntOrNull() == openingScores[3].toIntOrNull()))
-            val ready = !creating && scoresValid && rulesReady && names.all { it.isNotBlank() } && names.map { it.trim().lowercase() }.toSet().size == 4
+            val roundValid = isTrix || (firstRound.toIntOrNull() ?: 0) in 1..999
+            val ready = !creating && roundValid && scoresValid && rulesReady && names.all { it.isNotBlank() } && names.map { it.trim().lowercase() }.toSet().size == 4
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.action_back))
@@ -304,6 +307,7 @@ fun SessionSetupScreen(
                                 seats = SeatAssignment(names.map { it.trim() }),
                                 kingdomOwnerSeat = if (isTrix) kingdomOwner else 0,
                                 openingBalances = openingScores.map { it.toInt() },
+                                startingRound = if (isTrix) 1 else firstRound.toInt(),
                             )
                             onStart(id)
                             } finally { creating = false }
@@ -315,6 +319,7 @@ fun SessionSetupScreen(
                     Text(stringResource(R.string.action_start_session))
                 }
             }
+            if (!roundValid) Text(stringResource(R.string.setup_round_invalid), color = MaterialTheme.colorScheme.error)
             if (!scoresValid) Text(stringResource(R.string.setup_opening_invalid), color = MaterialTheme.colorScheme.error)
             if (!rulesReady) Text(stringResource(R.string.setup_rules_required))
             if (names.any { it.isBlank() } || names.map { it.trim().lowercase() }.toSet().size != 4) {

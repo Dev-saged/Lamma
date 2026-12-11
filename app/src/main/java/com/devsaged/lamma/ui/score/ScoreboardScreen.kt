@@ -227,7 +227,7 @@ fun roundLabel(ui: ScoreUiState): String {
         stringResource(R.string.score_kingdom_round,
             st.completedKingdoms + 1, st.playedContracts.size + 1)
     } else {
-        stringResource(R.string.score_round_n, ui.rounds.count { it.kind == "tarneeb_round" } + 1)
+        stringResource(R.string.score_round_n, s.startingRound + ui.rounds.count { it.kind == "tarneeb_round" })
     }
 }
 

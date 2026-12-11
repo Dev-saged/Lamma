@@ -105,6 +105,7 @@ class BackupRepository(private val context: Context, private val db: LammaDataba
             repo.seatsOf(session)
             require(session.status in setOf("ACTIVE", "COMPLETED", "ARCHIVED"))
             require(session.kingdomOwnerSeat in 0..3)
+            require(session.startingRound in 1..999 && (session.family == "TARNEEB" || session.startingRound == 1))
             require(session.winnerTeam == null || session.winnerTeam in 0..1)
             when (session.family) {
                 "TRIX" -> repo.trixRulesOf(session)

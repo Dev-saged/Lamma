@@ -44,14 +44,16 @@ class GameRepository(private val db: LammaDatabase) {
         kingdomOwnerSeat: Int = 0,
         now: Long = System.currentTimeMillis(),
         openingBalances: List<Int> = listOf(0, 0, 0, 0),
+        startingRound: Int = 1,
     ): Long = db.withTransaction {
         require(openingBalances.size == 4 && openingBalances.all { it in -9999..9999 })
         require(kingdomOwnerSeat in 0..3)
+        require(startingRound in 1..999 && (family == GameFamily.TARNEEB || startingRound == 1))
         val session = SessionEntity(
             gameKey = gameKey, family = family.name, rulesJson = rulesJson,
             seatsJson = json.encodeToString(SeatAssignment.serializer(), seats),
             status = SessionStatus.ACTIVE.name, kingdomOwnerSeat = kingdomOwnerSeat,
-            createdAt = now, updatedAt = now,
+            createdAt = now, updatedAt = now, startingRound = startingRound,
         )
         val id = db.sessions().insert(session)
         if (openingBalances.any { it != 0 }) append(session.copy(id = id), "opening_balance", null, openingBalances, note = "opening")

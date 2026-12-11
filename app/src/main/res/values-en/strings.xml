@@ -186,4 +186,6 @@
     <string name="custom_bid_values">Bid values (leave empty to disallow a bid)</string>
     <string name="custom_bid_points">Points for bid %1$d</string>
     <string name="setup_opening_invalid">Check the opening balances. In team scoring, both partners must have the same opening balance.</string>
+    <string name="setup_starting_round">Starting round number</string>
+    <string name="setup_round_invalid">Enter a round number between 1 and 999.</string>
 </resources>

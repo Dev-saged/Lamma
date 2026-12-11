@@ -1,5 +1,6 @@
 package com.devsaged.lamma.data.db
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import kotlinx.serialization.Serializable
 import androidx.room.Index
@@ -30,6 +31,7 @@ data class SessionEntity(
     val status: String,
     val kingdomOwnerSeat: Int = 0,
     val winnerTeam: Int? = null,
+    @ColumnInfo(defaultValue = "1") val startingRound: Int = 1,
     val createdAt: Long,
     val updatedAt: Long,
 )
