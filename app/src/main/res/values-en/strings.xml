@@ -4,7 +4,7 @@
     <string name="app_tagline">Trix and Tarneeb scoring, no pen and paper</string>
 
     <string name="game_trix_normal">Trix</string>
-    <string name="game_trix_normal_desc">Four kingdoms, five contracts, every player alone</string>
+    <string name="game_trix_normal_desc">Four kingdoms. Five contracts. Solo.</string>
     <string name="game_trix_complex">Trix Complex</string>
     <string name="game_trix_complex_desc">Merge the four contracts into fewer deals</string>
     <string name="game_trix_partnership">Trix Partnership</string>
@@ -20,9 +20,9 @@
     <string name="game_tarneeb_egyptian">Egyptian Tarneeb</string>
     <string name="game_tarneeb_egyptian_desc">Bids name suit or Sun, double and redouble</string>
     <string name="game_tarneeb_400">Tarneeb 400</string>
-    <string name="game_tarneeb_400_desc">Individual bids, hearts trump, 13 decides the game</string>
+    <string name="game_tarneeb_400_desc">Solo bids. Hearts trump. Bid 13 is decisive.</string>
     <string name="game_tarneeb_custom">Custom System</string>
-    <string name="game_tarneeb_custom_desc">Your house rules: tune every value</string>
+    <string name="game_tarneeb_custom_desc">Save your own scoring rules.</string>
 
     <string name="home_active_sessions">Open sessions</string>
     <string name="home_tap_to_continue">Tap to continue where you stopped</string>

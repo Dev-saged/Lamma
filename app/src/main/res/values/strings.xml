@@ -15,14 +15,14 @@
     <string name="game_tarneeb_classic_desc">مزايدة فريق من 7 واختيار الطرنيب</string>
     <string name="game_tarneeb_syrian41">طرنيب سوري 41</string>
     <string name="game_tarneeb_syrian41_desc">طلب فردي، والفوز عند 41 وشريكك فوق الصفر</string>
-    <string name="game_tarneeb_syrian41x">سوري 41 (ورقة مكشوفة)</string>
+    <string name="game_tarneeb_syrian41x">سوري 41 بورقة مكشوفة</string>
     <string name="game_tarneeb_syrian41x_desc">الحكم من ورقة الموزع، بلا طلب 6، وأقل مجموع 12</string>
     <string name="game_tarneeb_egyptian">طرنيب مصري</string>
     <string name="game_tarneeb_egyptian_desc">طلب مع الحكم أو الصن، دبل وري دبل</string>
     <string name="game_tarneeb_400">طرنيب 400</string>
     <string name="game_tarneeb_400_desc">طلب فردي والكبة طرنيب، وطلب 13 يحسم اللعبة</string>
     <string name="game_tarneeb_custom">نظام مخصص</string>
-    <string name="game_tarneeb_custom_desc">قواعد بيتك أنت: عدّل كل قيمة</string>
+    <string name="game_tarneeb_custom_desc">احفظ قواعد الحساب لطاولتك</string>
 
     <string name="home_active_sessions">جلسات مفتوحة</string>
     <string name="home_tap_to_continue">اضغط للمتابعة من حيث توقفت</string>

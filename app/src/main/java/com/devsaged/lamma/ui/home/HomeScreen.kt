@@ -1,6 +1,8 @@
 package com.devsaged.lamma.ui.home
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.size
 import androidx.compose.ui.res.painterResource
@@ -150,7 +152,9 @@ private fun ActiveSessionCard(s: SessionEntity, catalog: List<GameEntry>, onCont
 private fun GameCard(g: GameEntry, onNewSession: (String) -> Unit) {
     Card(
         onClick = { onNewSession(g.key) },
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
     ) {
         Column(Modifier.padding(14.dp)) {
             Image(painterResource(if (g.family == "TRIX") R.drawable.ic_game_trix else R.drawable.ic_game_tarneeb),
