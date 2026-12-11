@@ -49,18 +49,19 @@ fun TrixDealDialog(
     onDismiss: () -> Unit,
     onSave: (TrixDealEntry) -> Unit,
     validation: ValidationResult?,
+    initial: TrixDealEntry? = null,
 ) {
-    val remaining = state.remainingContracts
-    val selected = remember { mutableStateListOf<TrixContract>() }
+    val remaining = state.remainingContracts + initial?.contracts.orEmpty()
+    val selected = remember { mutableStateListOf(*initial?.contracts.orEmpty().toTypedArray()) }
     val complex = state.rules.complexEnabled
 
-    var kingTaker by remember { mutableStateOf(0) }
-    var kingDoubled by remember { mutableStateOf(false) }
-    var kingHolder by remember { mutableStateOf(0) }
-    val dinari = remember { mutableStateListOf("", "", "", "") }
-    val queens = remember { mutableStateListOf("", "", "", "") }
-    val tricks = remember { mutableStateListOf("", "", "", "") }
-    val trixOrder = remember { mutableStateListOf(-1, -1, -1, -1) } // trixOrder[place] = seat
+    var kingTaker by remember { mutableStateOf(initial?.king?.takerSeat ?: 0) }
+    var kingDoubled by remember { mutableStateOf(initial?.king?.doubled == true) }
+    var kingHolder by remember { mutableStateOf(initial?.king?.holderSeat ?: 0) }
+    val dinari = remember { mutableStateListOf(*Array(4) { initial?.dinari?.getOrNull(it)?.toString().orEmpty() }) }
+    val queens = remember { mutableStateListOf(*Array(4) { initial?.queens?.getOrNull(it)?.toString().orEmpty() }) }
+    val tricks = remember { mutableStateListOf(*Array(4) { initial?.tricks?.getOrNull(it)?.toString().orEmpty() }) }
+    val trixOrder = remember { mutableStateListOf(*Array(4) { initial?.trixOrder?.getOrNull(it) ?: -1 }) } // trixOrder[place] = seat
 
     @Composable
     fun contractName(c: TrixContract) = stringResource(when (c) {
@@ -136,6 +137,7 @@ fun TrixDealDialog(
                         KingResult(takerSeat = kingTaker, doubled = kingDoubled,
                             holderSeat = if (kingDoubled) kingHolder else null)
                     else null,
+                    doubledQueens = if (TrixContract.BANAT in selected) initial?.doubledQueens.orEmpty() else emptyList(),
                     dinari = if (TrixContract.DINARI in selected) dinari.map { it.toIntOrNull() ?: -1 } else null,
                     queens = if (TrixContract.BANAT in selected) queens.map { it.toIntOrNull() ?: -1 } else null,
                     tricks = if (TrixContract.LTOOSH in selected) tricks.map { it.toIntOrNull() ?: -1 } else null,
@@ -158,15 +160,16 @@ fun TarneebRoundDialog(
     onDismiss: () -> Unit,
     onSave: (TarneebRoundEntry) -> Unit,
     validation: ValidationResult?,
+    initial: TarneebRoundEntry? = null,
 ) {
-    var redeal by remember { mutableStateOf(false) }
-    val tricks = remember { mutableStateListOf("", "", "", "") }
-    val bids = remember { mutableStateListOf("", "", "", "") }
-    var bidderSeat by remember { mutableStateOf(0) }
-    var teamBid by remember { mutableStateOf("") }
-    var trumpSuit by remember { mutableStateOf(Suit.HEARTS) }
-    var sun by remember { mutableStateOf(false) }
-    var multiplier by remember { mutableStateOf(1) }
+    var redeal by remember { mutableStateOf(initial?.redeal == true) }
+    val tricks = remember { mutableStateListOf(*Array(4) { initial?.tricks?.getOrNull(it)?.toString().orEmpty() }) }
+    val bids = remember { mutableStateListOf(*Array(4) { initial?.bids?.getOrNull(it)?.toString().orEmpty() }) }
+    var bidderSeat by remember { mutableStateOf(initial?.teamBid?.bidderSeat ?: 0) }
+    var teamBid by remember { mutableStateOf(initial?.teamBid?.bid?.toString().orEmpty()) }
+    var trumpSuit by remember { mutableStateOf(initial?.teamBid?.trumpSuit ?: Suit.HEARTS) }
+    var sun by remember { mutableStateOf(initial?.teamBid?.sun == true) }
+    var multiplier by remember { mutableStateOf(initial?.teamBid?.multiplier ?: 1) }
 
     AlertDialog(
         onDismissRequest = onDismiss,

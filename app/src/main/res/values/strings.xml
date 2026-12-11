@@ -126,4 +126,5 @@
     <string name="backup_imported">تم استيراد الجلسات.</string>
     <string name="backup_error">تعذّر إكمال النسخ الاحتياطي. تحقّق من الملف وحاول من جديد.</string>
     <string name="stats_progress">تطوّر النقاط في آخر جلسة مكتملة</string>
+    <string name="action_correct_latest">صحّح آخر جولة</string>
 </resources>

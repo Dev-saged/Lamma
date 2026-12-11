@@ -21,6 +21,9 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.runtime.Composable
+import kotlinx.serialization.decodeFromString
+import com.devsaged.lamma.domain.trix.TrixDealEntry
+import com.devsaged.lamma.domain.tarneeb.TarneebRoundEntry
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -55,6 +58,7 @@ fun ScoreboardScreen(
     })
     val ui by vm.state.collectAsState()
     var showEntry by remember { mutableStateOf(false) }
+    var correcting by remember { mutableStateOf(false) }
     var entryRevision by remember { mutableStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
 
@@ -121,7 +125,7 @@ fun ScoreboardScreen(
                     Text(stringResource(R.string.action_log))
                 }
                 if (!ui.completed) {
-                    Button(onClick = { entryRevision = ui.revision; showEntry = true }, modifier = Modifier.weight(1.4f)) {
+                    Button(onClick = { correcting = false; entryRevision = ui.revision; showEntry = true }, modifier = Modifier.weight(1.4f)) {
                         Text(stringResource(R.string.action_new_round))
                     }
                 } else {
@@ -151,9 +155,10 @@ fun ScoreboardScreen(
                 state = ui.trixState!!,
                 onDismiss = { showEntry = false },
                 onSave = { entry ->
-                    vm.recordTrix(entry, entryRevision) { ok -> if (ok) showEntry = false }
+                    vm.recordTrix(entry, entryRevision, correcting) { ok -> if (ok) showEntry = false }
                 },
                 validation = ui.lastValidation,
+                initial = if (correcting) ui.rounds.lastOrNull()?.payloadJson?.let { app.gameRepository.json.decodeFromString<TrixDealEntry>(it) } else null,
             )
         } else {
             TarneebRoundDialog(
@@ -161,14 +166,17 @@ fun ScoreboardScreen(
                 rules = ui.tarneebRules!!,
                 onDismiss = { showEntry = false },
                 onSave = { entry ->
-                    vm.recordTarneeb(entry, entryRevision) { ok -> if (ok) showEntry = false }
+                    vm.recordTarneeb(entry, entryRevision, correcting) { ok -> if (ok) showEntry = false }
                 },
                 validation = ui.lastValidation,
+                initial = if (correcting) ui.rounds.lastOrNull()?.payloadJson?.let { app.gameRepository.json.decodeFromString<TarneebRoundEntry>(it) } else null,
             )
         }
     }
     if (showLog) {
-        RoundLogDialog(ui = ui, seats = seats, onDismiss = { showLog = false })
+        RoundLogDialog(ui = ui, onDismiss = { showLog = false }, onCorrect = {
+            correcting = true; entryRevision = ui.revision; showLog = false; showEntry = true
+        })
     }
 }
 
@@ -227,16 +235,19 @@ fun winnerText(ui: ScoreUiState): String {
 }
 
 @Composable
-fun RoundLogDialog(ui: ScoreUiState, seats: com.devsaged.lamma.domain.model.SeatAssignment?, onDismiss: () -> Unit) {
+fun RoundLogDialog(ui: ScoreUiState, onDismiss: () -> Unit, onCorrect: () -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
         },
+        dismissButton = {
+            if (ui.rounds.isNotEmpty()) OutlinedButton(onClick = onCorrect) { Text(stringResource(R.string.action_correct_latest)) }
+        },
         title = { Text(stringResource(R.string.log_title)) },
         text = {
             LazyColumn(Modifier.height(320.dp)) {
-                items(ui.rounds.reversed()) { r ->
+                items(ui.audit.reversed()) { r ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
                         Text("#${r.seq} · ${r.kind}", style = MaterialTheme.typography.labelMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)

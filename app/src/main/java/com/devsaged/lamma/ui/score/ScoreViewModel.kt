@@ -23,6 +23,7 @@ data class ScoreUiState(
     val seats: SeatAssignment? = null,
     val totals: List<Int> = listOf(0, 0, 0, 0),
     val rounds: List<RoundEntity> = emptyList(),
+    val audit: List<RoundEntity> = emptyList(),
     val trixState: TrixGameState? = null,
     val trixRules: TrixRules? = null,
     val tarneebRules: TarneebRules? = null,
@@ -58,6 +59,7 @@ class ScoreViewModel(
                 seats = repo.seatsOf(s),
                 totals = repo.totals(s.id),
                 rounds = repo.effectiveRounds(s.id),
+                audit = repo.rounds(s.id),
                 revision = repo.revision(s.id),
                 canRedo = repo.canRedo(s.id),
                 trixState = if (isTrix) repo.trixState(s) else null,
@@ -68,20 +70,20 @@ class ScoreViewModel(
             )
     }
 
-    fun recordTrix(entry: TrixDealEntry, revision: Int, onDone: (Boolean) -> Unit) {
+    fun recordTrix(entry: TrixDealEntry, revision: Int, correction: Boolean, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
-            val result = repo.recordTrixDeal(s, entry, revision)
+            val result = if (correction) repo.correctLatestTrix(s, entry, revision) else repo.recordTrixDeal(s, entry, revision)
             if (result.isValid) load()
             else _state.value = _state.value.copy(lastValidation = result)
             onDone(result.isValid)
         }
     }
 
-    fun recordTarneeb(entry: TarneebRoundEntry, revision: Int, onDone: (Boolean) -> Unit) {
+    fun recordTarneeb(entry: TarneebRoundEntry, revision: Int, correction: Boolean, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
-            val result = repo.recordTarneebRound(s, entry, revision)
+            val result = if (correction) repo.correctLatestTarneeb(s, entry, revision) else repo.recordTarneebRound(s, entry, revision)
             if (result.isValid) load()
             else _state.value = _state.value.copy(lastValidation = result)
             onDone(result.isValid)

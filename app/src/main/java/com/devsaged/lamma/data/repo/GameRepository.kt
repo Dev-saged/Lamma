@@ -5,7 +5,6 @@ import com.devsaged.lamma.data.db.LammaDatabase
 import com.devsaged.lamma.data.db.RoundEntity
 import com.devsaged.lamma.data.db.SessionEntity
 import com.devsaged.lamma.domain.model.GameFamily
-import com.devsaged.lamma.domain.model.ScoreDelta
 import com.devsaged.lamma.domain.model.SeatAssignment
 import com.devsaged.lamma.domain.model.SessionStatus
 import com.devsaged.lamma.domain.tarneeb.TarneebEngine
@@ -183,20 +182,32 @@ class GameRepository(private val db: LammaDatabase) {
         }
     }
 
-    /**
-     * Correct a past round: appends the inverse of the old row and its replacement.
-     * Nothing is deleted; the full history stays in the log.
-     */
-    suspend fun correctRound(session: SessionEntity, targetSeq: Int, newKind: String,
-                             newPayload: String, newDelta: ScoreDelta, note: String): Boolean {
-        val target = rounds(session.id).firstOrNull { it.seq == targetSeq && it.undoesSeq == null }
-            ?: return false
-        val old: List<Int> = json.decodeFromString(target.deltasJson)
-        append(session, "correct-revert:" + target.kind, null, old.map { -it },
-            undoesSeq = target.seq, note = note)
-        append(session, newKind, newPayload, newDelta.perSeat, note = note)
-        return true
+    private class RejectedCorrection(val validation: ValidationResult) : RuntimeException()
+
+    private suspend fun latestCorrection(session: SessionEntity, revision: Int,
+                                         replace: suspend (SessionEntity) -> ValidationResult): ValidationResult {
+        return try {
+            db.withTransaction {
+                val check = ValidationResult.of(issue("ROUND_CHANGED", "تغيّر سجل الجلسة", "The session changed",
+                    "أغلق التعديل وافتحه من جديد", "Close the edit and reopen it"))
+                val target = effectiveRounds(session.id).lastOrNull()
+                if (revision(session.id) != revision || target == null) return@withTransaction check
+                val old = json.decodeFromString<List<Int>>(target.deltasJson)
+                append(session, "correction_revert", null, old.map { -it }, undoesSeq = target.seq)
+                setOutcome(session.id, false, null)
+                val current = db.sessions().byId(session.id) ?: throw RejectedCorrection(check)
+                val result = replace(current)
+                if (!result.isValid) throw RejectedCorrection(result)
+                result
+            }
+        } catch (rejected: RejectedCorrection) { rejected.validation }
     }
+
+    suspend fun correctLatestTrix(session: SessionEntity, entry: TrixDealEntry, revision: Int) =
+        latestCorrection(session, revision) { recordTrixDeal(it, entry) }
+
+    suspend fun correctLatestTarneeb(session: SessionEntity, entry: TarneebRoundEntry, revision: Int) =
+        latestCorrection(session, revision) { recordTarneebRound(it, entry) }
 
     /** Opening balance for a session that starts from a non-zero point. */
     suspend fun recordOpeningBalance(session: SessionEntity, perSeat: List<Int>) {
