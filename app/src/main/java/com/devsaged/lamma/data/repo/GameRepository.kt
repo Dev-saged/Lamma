@@ -124,21 +124,15 @@ class GameRepository(private val db: LammaDatabase) {
         return null
     }
 
-    private fun activeEvents(rows: List<RoundEntity>): List<RoundEntity> {
-        val disabled = mutableSetOf<Int>()
-        return rows.asReversed().filter { row ->
-            if (row.seq in disabled) false else {
-                row.undoesSeq?.let(disabled::add)
-                true
-            }
-        }.asReversed()
-    }
+    private val journal = com.devsaged.lamma.domain.session.RoundJournal<RoundEntity>(
+        { it.seq }, { it.undoesSeq }, { it.kind },
+    )
 
-    suspend fun effectiveRounds(sessionId: Long): List<RoundEntity> = activeEvents(rounds(sessionId))
+    suspend fun effectiveRounds(sessionId: Long): List<RoundEntity> = journal.active(rounds(sessionId))
         .filter { it.kind == "trix_deal" || it.kind == "tarneeb_round" }
 
     suspend fun scoreHistory(sessionId: Long): List<List<Int>> {
-        val active = activeEvents(rounds(sessionId))
+        val active = journal.active(rounds(sessionId))
         val scores = IntArray(4)
         fun accumulate(row: RoundEntity) = json.decodeFromString<List<Int>>(row.deltasJson)
             .forEachIndexed { index, delta -> scores[index] += delta }
@@ -160,15 +154,10 @@ class GameRepository(private val db: LammaDatabase) {
         true
     }
 
-    suspend fun canRedo(sessionId: Long): Boolean = redoTarget(rounds(sessionId)) != null
-
-    private fun redoTarget(rows: List<RoundEntity>): RoundEntity? {
-        val latestBase = rows.lastOrNull { it.undoesSeq == null }?.seq ?: 0
-        return activeEvents(rows).lastOrNull { it.seq > latestBase && it.kind.startsWith("undo:") }
-    }
+    suspend fun canRedo(sessionId: Long): Boolean = journal.redoTarget(rounds(sessionId)) != null
 
     suspend fun redo(session: SessionEntity): Boolean = db.withTransaction {
-        val undone = redoTarget(rounds(session.id)) ?: return@withTransaction false
+        val undone = journal.redoTarget(rounds(session.id)) ?: return@withTransaction false
         val inverse: List<Int> = json.decodeFromString(undone.deltasJson)
         append(session, "redo", null, inverse.map { -it }, undoesSeq = undone.seq)
         val winner: Int?
