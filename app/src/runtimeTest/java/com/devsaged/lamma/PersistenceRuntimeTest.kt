@@ -33,6 +33,43 @@ class PersistenceRuntimeTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private fun open(name: String) = Room.databaseBuilder(context, LammaDatabase::class.java, name).build()
 
+    @Test fun `Room migrates existing players and sessions from schema one`() = runBlocking {
+        val name = "migration-${UUID.randomUUID()}.db"
+        val path = context.getDatabasePath(name)
+        path.parentFile?.mkdirs()
+        val schema = sequenceOf(
+            java.io.File("schemas/com.devsaged.lamma.data.db.LammaDatabase/1.json"),
+            java.io.File("app/schemas/com.devsaged.lamma.data.db.LammaDatabase/1.json"),
+        ).first { it.exists() }.readText()
+        val versionOne = kotlinx.serialization.json.Json.parseToJsonElement(schema) as kotlinx.serialization.json.JsonObject
+        val database = versionOne.getValue("database") as kotlinx.serialization.json.JsonObject
+        val tables = database.getValue("entities") as kotlinx.serialization.json.JsonArray
+        val setup = database.getValue("setupQueries") as kotlinx.serialization.json.JsonArray
+        fun text(value: kotlinx.serialization.json.JsonElement) = (value as kotlinx.serialization.json.JsonPrimitive).content
+        android.database.sqlite.SQLiteDatabase.openOrCreateDatabase(path, null).use { raw ->
+            for (entry in tables) {
+                val table = entry as kotlinx.serialization.json.JsonObject
+                val tableName = text(table.getValue("tableName"))
+                fun execute(template: String) = raw.execSQL(template.replace("\${TABLE_NAME}", tableName))
+                execute(text(table.getValue("createSql")))
+                val indices = table["indices"] as? kotlinx.serialization.json.JsonArray ?: continue
+                for (entryIndex in indices) execute(text((entryIndex as kotlinx.serialization.json.JsonObject).getValue("createSql")))
+            }
+            for (query in setup) raw.execSQL(text(query))
+            raw.execSQL("INSERT INTO players (id,name,createdAt) VALUES (8,'A',1)")
+            raw.execSQL("INSERT INTO sessions (id,gameKey,family,rulesJson,seatsJson,status,kingdomOwnerSeat,createdAt,updatedAt) VALUES (4,'TRIX_NORMAL','TRIX','{}','{}','ACTIVE',0,1,1)")
+            raw.version = 1
+        }
+        try {
+            open(name).use { db ->
+                assertEquals("A", db.players().all().single().name)
+                val migrated = db.sessions().byId(4)!!
+                assertEquals(1, migrated.startingRound)
+                assertEquals("TRIX_NORMAL", migrated.gameKey)
+            }
+        } finally { context.deleteDatabase(name) }
+    }
+
     @Test fun `both shipped resource sets provide correct reading direction and label`() {
         fun localized(language: String): Context = context.createConfigurationContext(
             Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) },
