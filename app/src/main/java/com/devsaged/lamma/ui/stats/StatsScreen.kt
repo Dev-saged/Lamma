@@ -32,14 +32,11 @@ import com.devsaged.lamma.R
 import com.devsaged.lamma.domain.model.SessionStatus
 import com.devsaged.lamma.domain.stats.StatsCalculator
 import com.devsaged.lamma.ui.home.gameCatalog
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.decodeFromString
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
     val sessions by app.gameRepository.observeSessions().collectAsState(initial = emptyList())
-    val json = remember { Json { ignoreUnknownKeys = true } }
     val repo = app.gameRepository
 
     val summaries = remember(sessions) {
@@ -67,11 +64,7 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
     val recent = completed.firstOrNull()
     var trajectory by remember { androidx.compose.runtime.mutableStateOf(emptyList<List<Int>>()) }
     androidx.compose.runtime.LaunchedEffect(recent) {
-        trajectory = recent?.let { summary ->
-            StatsCalculator.timeline(repo.effectiveRounds(summary.sessionId).map {
-                json.decodeFromString<List<Int>>(it.deltasJson)
-            })
-        } ?: emptyList()
+        trajectory = recent?.let { repo.scoreHistory(it.sessionId) } ?: emptyList()
     }
 
     Scaffold(topBar = { TopAppBar(title = { Text(stringResource(R.string.nav_stats)) }) }) { padding ->
@@ -108,7 +101,7 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
                     }
                 }
             }
-            if (recent != null && trajectory.isNotEmpty()) {
+            if (recent != null && trajectory.size > 1) {
                 Card(Modifier.fillMaxWidth()) {
                     Column(Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text(stringResource(R.string.stats_progress), style = MaterialTheme.typography.titleMedium)
@@ -140,9 +133,9 @@ fun StatsScreen(app: LammaApp, onBack: () -> Unit) {
 private fun ScoreProgressChart(values: List<List<Int>>, names: List<String>) {
     val scheme = MaterialTheme.colorScheme
     val colors = listOf(scheme.primary, scheme.tertiary, scheme.error, scheme.secondary)
-    val series = listOf(listOf(0, 0, 0, 0)) + values
-    val low = series.minOf { it.min() }
-    val high = series.maxOf { it.max() }
+    val series = values
+    val low = minOf(0, series.minOf { it.min() })
+    val high = maxOf(0, series.maxOf { it.max() })
     Canvas(Modifier.fillMaxWidth().height(128.dp)) {
         fun point(index: Int, score: Int): Offset = Offset(
             size.width * index / series.lastIndex,

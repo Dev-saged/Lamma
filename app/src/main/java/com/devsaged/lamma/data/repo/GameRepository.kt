@@ -122,6 +122,20 @@ class GameRepository(private val db: LammaDatabase) {
     suspend fun effectiveRounds(sessionId: Long): List<RoundEntity> = activeEvents(rounds(sessionId))
         .filter { it.kind == "trix_deal" || it.kind == "tarneeb_round" }
 
+    suspend fun scoreHistory(sessionId: Long): List<List<Int>> {
+        val active = activeEvents(rounds(sessionId))
+        val scores = IntArray(4)
+        fun accumulate(row: RoundEntity) = json.decodeFromString<List<Int>>(row.deltasJson)
+            .forEachIndexed { index, delta -> scores[index] += delta }
+        active.filter { it.kind == "opening_balance" }.forEach(::accumulate)
+        val history = mutableListOf(scores.toList())
+        active.filter { it.kind == "trix_deal" || it.kind == "tarneeb_round" }.forEach {
+            accumulate(it)
+            history += scores.toList()
+        }
+        return history
+    }
+
     /** Undo in reverse scoring order; negative compensations are never target rounds. */
     suspend fun undo(session: SessionEntity): Boolean = db.withTransaction {
         val last = effectiveRounds(session.id).lastOrNull() ?: return@withTransaction false
