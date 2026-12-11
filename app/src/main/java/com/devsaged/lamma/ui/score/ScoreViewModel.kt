@@ -55,18 +55,27 @@ class ScoreViewModel(
         val level = settings.commentary.first()
         val volume = settings.volume.first()
         val clips = sound.availableClips()
-        val justWon = after.completed && !before.completed
+        val gameFinished = after.completed && !before.completed
+        val teamGame = after.tarneebRules != null || after.trixRules?.partnership == true
+        fun groupScores(state: ScoreUiState): List<Int> = when {
+            state.tarneebRules?.individualBidding == false -> listOf(state.totals[0], state.totals[1])
+            state.trixRules?.partnership == true -> listOf(state.totals[0] + state.totals[2], state.totals[1] + state.totals[3])
+            else -> state.totals
+        }
+        val currentScores = groupScores(after)
+        val justWon = gameFinished && (after.winnerTeam != null || (!teamGame && currentScores.count { it == currentScores.max() } == 1))
         if (settings.sfxEnabled.first()) {
             val category = if (justWon) CommentaryEngine.Category.CELEBRATION_SFX else CommentaryEngine.Category.ROUND_SFX
             clips.firstOrNull { it.category == category }?.let { sound.play(it.id, volume * .6f) }
         }
-        if (level == SettingsStore.CommentaryLevel.OFF) return
+        if (level == SettingsStore.CommentaryLevel.OFF || (gameFinished && !justWon)) return
         val mode = if (level == SettingsStore.CommentaryLevel.HEAVY) CommentaryEngine.Intensity.HEAVY else CommentaryEngine.Intensity.LIGHT
-        val previous = before.totals.indices.maxByOrNull { before.totals[it] }
-            ?.takeIf { seat -> before.totals.count { it == before.totals[seat] } == 1 }
+        val previousScores = groupScores(before)
+        val previous = previousScores.indices.maxByOrNull { previousScores[it] }
+            ?.takeIf { seat -> previousScores.count { it == previousScores[seat] } == 1 }
         val delta = after.totals.zip(before.totals) { now, was -> now - was }
         val choice = if (justWon) CommentaryEngine.Category.WINNER_ANNOUNCE
-            else voice.classifyRound(delta, after.totals, previous, sweep, after.tarneebRules?.targetScore)
+            else voice.classifyRound(delta, currentScores, previous, sweep, after.tarneebRules?.targetScore)
         val category = choice ?: if (voice.shouldPlayRandomBanter(++quietRounds, mode)) {
             quietRounds = 0
             when {

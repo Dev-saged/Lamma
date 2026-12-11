@@ -61,4 +61,12 @@ class CommentaryEngineTest {
         assertTrue(e.shouldPlayRandomBanter(4, Intensity.LIGHT))
         assertTrue(e.shouldPlayRandomBanter(2, Intensity.HEAVY))
     }
+    @Test fun `two voice clips alternate even when both are in recent history`() {
+        val e = CommentaryEngine(random = { 0 })
+        val list = clips(Category.COMEBACK, 2)
+        val first = e.pick(Category.COMEBACK, list, Intensity.LIGHT)!!
+        val second = e.pick(Category.COMEBACK, list, Intensity.LIGHT)!!
+        assertNotEquals(first, second)
+        assertEquals(first, e.pick(Category.COMEBACK, list, Intensity.LIGHT))
+    }
 }

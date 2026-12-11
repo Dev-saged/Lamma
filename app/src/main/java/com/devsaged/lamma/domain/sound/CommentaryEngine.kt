@@ -4,8 +4,8 @@ package com.devsaged.lamma.domain.sound
  * Selects which prerecorded Palestinian commentary clip to play for a game event.
  * Pure selection logic (testable); SoundManager handles actual playback.
  *
- * Anti-annoyance: never repeats one of the last [historySize] clips in a category,
- * and random chatter is rate-limited.
+ * Avoids repeating the most recent clip when a category has other clips,
+ * and rate-limits casual commentary.
  */
 class CommentaryEngine(
     private val random: (Int) -> Int = { (0 until it).random() },
@@ -34,8 +34,11 @@ class CommentaryEngine(
     fun pick(category: Category, available: List<Clip>, intensity: Intensity): Clip? {
         if (intensity == Intensity.OFF) return null
         val pool = available.filter { it.category == category && it.id !in history }
-        val choice = (if (pool.isEmpty()) available.filter { it.category == category } else pool)
-            .takeIf { it.isNotEmpty() }?.let { it[random(it.size)] } ?: return null
+        val eligible = if (pool.isNotEmpty()) pool else {
+            val matching = available.filter { it.category == category }
+            matching.filter { it.id != history.lastOrNull() }.ifEmpty { matching }
+        }
+        val choice = eligible.takeIf { it.isNotEmpty() }?.let { it[random(it.size)] } ?: return null
         history.addLast(choice.id)
         while (history.size > historySize) history.removeFirst()
         return choice
@@ -66,6 +69,7 @@ class CommentaryEngine(
 
     /** Random banter gate: at most every [minRoundGap] rounds, and never in LIGHT mode more often. */
     fun shouldPlayRandomBanter(roundsSinceLastBanter: Int, intensity: Intensity): Boolean {
+        if (intensity == Intensity.OFF) return false
         val gap = if (intensity == Intensity.HEAVY) 2 else 4
         return roundsSinceLastBanter >= gap
     }
