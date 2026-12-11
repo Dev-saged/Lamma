@@ -19,17 +19,49 @@ object PackImporter {
         require(pack.name.isNotBlank() && pack.name.length <= 80 && pack.dialect.length <= 80)
         require(pack.clips.size in 1..64 && pack.clips.distinctBy { it.id }.size == pack.clips.size)
         for (clip in pack.clips) {
-            require(identifier.matches(clip.id) && fileName.matches(clip.file) && clip.file.endsWith(".wav"))
+            require(identifier.matches(clip.id) && !clip.id.startsWith("lamma_") && fileName.matches(clip.file) && clip.file.endsWith(".wav"))
             require(clip.text.length <= 240)
             val category = CommentaryEngine.Category.valueOf(clip.category)
             require(category !in setOf(CommentaryEngine.Category.ROUND_SFX, CommentaryEngine.Category.CELEBRATION_SFX))
             val audio = File(root, clip.file)
             require(audio.length() in 44L..400_000L)
-            val header = ByteArray(12).also { bytes -> java.io.DataInputStream(audio.inputStream()).use { it.readFully(bytes) } }
-            require(String(header, 0, 4, Charsets.US_ASCII) == "RIFF" && String(header, 8, 4, Charsets.US_ASCII) == "WAVE")
+            requirePcmWav(audio)
+
         }
         require(root.list().orEmpty().toSet() == pack.clips.map { it.file }.toSet() + "pack.json")
         return pack
+    }
+
+    private fun requirePcmWav(audio: File) {
+        val bytes = audio.readBytes()
+        val data = java.nio.ByteBuffer.wrap(bytes).order(java.nio.ByteOrder.LITTLE_ENDIAN)
+        fun name(at: Int) = String(bytes, at, 4, Charsets.US_ASCII)
+        require(name(0) == "RIFF" && name(8) == "WAVE")
+        require(data.getInt(4).toLong() + 8L == bytes.size.toLong())
+        var at = 12
+        var format = false
+        var sound = false
+        while (at <= bytes.size - 8) {
+            val size = data.getInt(at + 4)
+            val start = at + 8
+            require(size >= 0 && size <= bytes.size - start)
+            when (name(at)) {
+                "fmt " -> {
+                    require(!format && size >= 16)
+                    val sampleRate = data.getInt(start + 4)
+                    require(data.getShort(start).toInt() == 1 && data.getShort(start + 2).toInt() == 1 &&
+                        sampleRate in 8_000..48_000 && data.getInt(start + 8) == sampleRate * 2 &&
+                        data.getShort(start + 12).toInt() == 2 && data.getShort(start + 14).toInt() == 16)
+                    format = true
+                }
+                "data" -> {
+                    require(format && !sound && size >= 2 && size % 2 == 0)
+                    sound = true
+                }
+            }
+            at = start + size + (size and 1)
+        }
+        require(format && sound && at == bytes.size)
     }
 
     fun unpack(input: InputStream, emptyDirectory: File): SoundManager.PackMeta {
