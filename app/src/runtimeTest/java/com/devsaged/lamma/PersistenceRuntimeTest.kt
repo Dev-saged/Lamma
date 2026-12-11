@@ -2,6 +2,9 @@ package com.devsaged.lamma
 
 import android.app.Application
 import android.content.Context
+import android.content.res.Configuration
+import android.view.View
+import java.util.Locale
 import androidx.room.Room
 import com.devsaged.lamma.data.db.LammaDatabase
 import com.devsaged.lamma.data.db.RuleSetEntity
@@ -29,6 +32,18 @@ import java.util.UUID
 class PersistenceRuntimeTest {
     private val context: Context get() = RuntimeEnvironment.getApplication()
     private fun open(name: String) = Room.databaseBuilder(context, LammaDatabase::class.java, name).build()
+
+    @Test fun `both shipped resource sets provide correct reading direction and label`() {
+        fun localized(language: String): Context = context.createConfigurationContext(
+            Configuration(context.resources.configuration).apply { setLocale(Locale.forLanguageTag(language)) },
+        )
+        val ar = localized("ar")
+        val en = localized("en")
+        assertEquals(View.LAYOUT_DIRECTION_RTL, ar.resources.configuration.layoutDirection)
+        assertEquals(View.LAYOUT_DIRECTION_LTR, en.resources.configuration.layoutDirection)
+        assertEquals("لَمَّة", ar.getString(R.string.app_name))
+        assertEquals("LAMMA", en.getString(R.string.app_name))
+    }
 
     @Test fun `backup and restore preserve scores and redo history after reopening`() = runBlocking {
         val sourceName = "source-${UUID.randomUUID()}.db"
