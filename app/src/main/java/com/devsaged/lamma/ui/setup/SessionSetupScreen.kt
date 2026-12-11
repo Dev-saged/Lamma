@@ -1,6 +1,7 @@
 package com.devsaged.lamma.ui.setup
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -92,7 +93,7 @@ fun SessionSetupScreen(
     }
 
     val names = remember { mutableStateListOf("", "", "", "") }
-    var kingdomOwner by remember { mutableStateOf(0) }
+    var kingdomOwner by remember { mutableStateOf<Int?>(null) }
     val openingScores = remember { mutableStateListOf("0", "0", "0", "0") }
     var firstRound by remember { mutableStateOf("1") }
     var creating by remember { mutableStateOf(false) }
@@ -123,7 +124,7 @@ fun SessionSetupScreen(
                     label = stringResource(R.string.setup_player_n, i + 1),
                     value = names[i],
                     registry = players,
-                    onValue = { names[i] = it },
+                    onValue = { names[i] = it.take(40) },
                 )
             }
             if (isPartnership) {
@@ -136,6 +137,14 @@ fun SessionSetupScreen(
                                 names[1].ifBlank { "2" }, names[3].ifBlank { "4" }),
                             style = MaterialTheme.typography.bodySmall,
                         )
+                        if (names.all { it.isNotBlank() }) {
+                            OutlinedButton(onClick = {
+                                val old = names[1]; names[1] = names[2]; names[2] = old
+                            }) { Text(stringResource(R.string.setup_swap_partners)) }
+                            OutlinedButton(onClick = {
+                                val first = names.removeAt(0); names.add(first)
+                            }) { Text(stringResource(R.string.setup_rotate_seats)) }
+                        }
                     }
                 }
             }
@@ -145,7 +154,7 @@ fun SessionSetupScreen(
                     for (kingdom in 1..4) FilterChip(kingdom == firstKingdom, { firstKingdom = kingdom }, { Text(kingdom.toString()) })
                 }
                 Text(stringResource(R.string.setup_kingdom_owner), style = MaterialTheme.typography.titleMedium)
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     names.forEachIndexed { i, n ->
                         FilterChip(
                             selected = kingdomOwner == i,
@@ -252,7 +261,7 @@ fun SessionSetupScreen(
                 (tarneebTarget.toIntOrNull() ?: 0) > 0 &&
                 if (customBase?.individualBidding == true) (customMin.toIntOrNull() ?: -1) in 0..52
                 else (customKaboot.toIntOrNull() ?: 0) > 0 && (customKaboot13.toIntOrNull() ?: 0) > 0)
-            val rulesReady = if (isTrix) trixDoubling != null && swappedPenalties != null &&
+            val rulesReady = if (isTrix) kingdomOwner != null && trixDoubling != null && swappedPenalties != null &&
                 (!canFixOrder || fixedOrder != null) && (!isPartnership || worstLoses != null) else customValid
             val scoresValid = openingScores.all { it.toIntOrNull()?.let { value -> value in -9999..9999 } == true } &&
                 (isTrix || (customBase?.individualBidding ?: (baseGameKey in setOf("TARNEEB_SYRIAN41", "TARNEEB_SYRIAN41_EXPOSED", "TARNEEB_400"))) ||
@@ -329,7 +338,7 @@ fun SessionSetupScreen(
                                 family = if (isTrix) GameFamily.TRIX else GameFamily.TARNEEB,
                                 rulesJson = rulesJson,
                                 seats = SeatAssignment(names.map { it.trim() }),
-                                kingdomOwnerSeat = if (isTrix) kingdomOwner else 0,
+                                kingdomOwnerSeat = if (isTrix) checkNotNull(kingdomOwner) else 0,
                                 openingBalances = openingScores.map { it.toInt() },
                                 startingRound = if (isTrix) 1 else firstRound.toInt(),
                             )

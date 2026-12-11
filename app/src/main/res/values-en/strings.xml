@@ -192,4 +192,13 @@
     <string name="setup_played_contracts">Contracts already played in this kingdom</string>
     <string name="entry_out_of_call">Out of call: 9 or more cards of one suit</string>
     <string name="setup_masrawy_reference">This Masrawy preset follows Dananeer: a pass is final, and 9 or more cards of one suit excludes that player from the auction.</string>
+    <string name="setup_swap_partners">Swap seats 2 and 3</string>
+    <string name="setup_rotate_seats">Rotate seating order</string>
+    <string name="finish_confirmation">The scores stay in the history. Finish this session?</string>
+    <string name="score_completed">Session complete</string>
+    <string name="score_kingdom_pending">Kingdom %1$d · %2$d contracts left</string>
+    <string name="audit_opening">Opening balance</string>
+    <string name="audit_correction">Round correction</string>
+    <string name="audit_score">Score entry</string>
+    <string name="audit_line">#%1$d · %2$s</string>
 </resources>

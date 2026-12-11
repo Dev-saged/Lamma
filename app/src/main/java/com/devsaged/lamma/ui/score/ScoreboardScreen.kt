@@ -63,6 +63,7 @@ fun ScoreboardScreen(
     var correctionSeq by remember { mutableStateOf<Int?>(null) }
     var entryRevision by remember { mutableStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
+    var finishDialog by remember { mutableStateOf(false) }
 
     val session = ui.session
     val seats = ui.seats
@@ -148,12 +149,22 @@ fun ScoreboardScreen(
             }
             if (!ui.completed) {
                 Spacer(Modifier.height(8.dp))
-                OutlinedButton(onClick = { vm.finish() }, modifier = Modifier.fillMaxWidth()) {
+                OutlinedButton(onClick = { finishDialog = true }, modifier = Modifier.fillMaxWidth()) {
                     Text(stringResource(R.string.action_finish_session))
                 }
             }
         }
     }
+
+    if (finishDialog) androidx.compose.material3.AlertDialog(
+        onDismissRequest = { finishDialog = false },
+        title = { Text(stringResource(R.string.action_finish_session)) },
+        text = { Text(stringResource(R.string.finish_confirmation)) },
+        confirmButton = { Button(onClick = { finishDialog = false; vm.finish() }) {
+            Text(stringResource(R.string.action_finish_session))
+        } },
+        dismissButton = { OutlinedButton(onClick = { finishDialog = false }) { Text(stringResource(R.string.action_cancel)) } },
+    )
 
     if (showEntry && seats != null && session != null) {
         if (session.family == GameFamily.TRIX.name) {
@@ -224,8 +235,10 @@ fun roundLabel(ui: ScoreUiState): String {
     val s = ui.session ?: return ""
     return if (s.family == GameFamily.TRIX.name) {
         val st = ui.trixState ?: return ""
-        stringResource(R.string.score_kingdom_round,
-            st.completedKingdoms + 1, st.playedContracts.size + 1)
+        if (ui.completed) stringResource(R.string.score_completed)
+        else if (st.rules.complexEnabled) stringResource(R.string.score_kingdom_pending,
+            st.completedKingdoms + 1, st.remainingContracts.size)
+        else stringResource(R.string.score_kingdom_round, st.completedKingdoms + 1, st.playedContracts.size + 1)
     } else {
         stringResource(R.string.score_round_n, s.startingRound + ui.rounds.count { it.kind == "tarneeb_round" })
     }
@@ -260,10 +273,17 @@ fun RoundLogDialog(ui: ScoreUiState, onDismiss: () -> Unit, onCorrect: (Int) -> 
         title = { Text(stringResource(R.string.log_title)) },
         text = {
             LazyColumn(Modifier.height(320.dp)) {
-                items(ui.audit.reversed()) { r ->
+                items(ui.audit.reversed(), key = { it.seq }) { r ->
                     Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
-                        Text("#${r.seq} · ${r.kind}", style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        val kind = when {
+                            r.kind == "opening_balance" -> R.string.audit_opening
+                            r.kind == "redo" -> R.string.action_redo
+                            r.kind.startsWith("undo:") -> R.string.action_undo
+                            r.kind == "correction_revert" -> R.string.audit_correction
+                            else -> R.string.audit_score
+                        }
+                        Text(stringResource(R.string.audit_line, r.seq, stringResource(kind)),
+                            style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val deltas = r.deltasJson.removePrefix("[").removeSuffix("]")
                         Text(deltas, style = MaterialTheme.typography.bodyMedium)
                         if (ui.rounds.any { it.seq == r.seq }) OutlinedButton(onClick = { onCorrect(r.seq) }) {

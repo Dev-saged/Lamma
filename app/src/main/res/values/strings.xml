@@ -192,4 +192,13 @@
     <string name="setup_played_contracts">العقود الملعوبة بالمملكة الحالية</string>
     <string name="entry_out_of_call">خارج الطلب: عنده ٩ ورقات أو أكثر من نفس النوع</string>
     <string name="setup_masrawy_reference">المصراوي هنا بنسخة دنانير: التمرير نهائي و٩ ورقات أو أكثر من نفس النوع تُخرج اللاعب من المزايدة.</string>
+    <string name="setup_swap_partners">بدّل شريكي المقعدين ٢ و٣</string>
+    <string name="setup_rotate_seats">دوّر ترتيب المقاعد</string>
+    <string name="finish_confirmation">النتائج تظل محفوظة في السجل. أنهي الجلسة؟</string>
+    <string name="score_completed">الجلسة مكتملة</string>
+    <string name="score_kingdom_pending">المملكة %1$d · عقود متبقية %2$d</string>
+    <string name="audit_opening">رصيد البداية</string>
+    <string name="audit_correction">تصحيح جولة</string>
+    <string name="audit_score">تسجيل نتيجة</string>
+    <string name="audit_line">#%1$d · %2$s</string>
 </resources>
