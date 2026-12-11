@@ -167,4 +167,12 @@
     <string name="setup_trix_order">ترتيب العقود</string>
     <string name="trix_jordan_order">الترتيب الأردني الموثّق</string>
     <string name="trix_free_order">صاحب المملكة يختار</string>
+    <string name="entry_auction_history">سجّل تفاصيل المزايدة (اختياري)</string>
+    <string name="auction_pass">تمرير</string>
+    <string name="auction_double">دبل</string>
+    <string name="auction_redouble">ري دبل</string>
+    <string name="auction_line">%1$d. %2$s: %3$s %4$s</string>
+    <string name="auction_remove">احذف آخر حركة</string>
+    <string name="auction_actor">مين عليه الدور؟</string>
+    <string name="auction_add">أضف حركة</string>
 </resources>

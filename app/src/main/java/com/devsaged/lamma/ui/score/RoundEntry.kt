@@ -31,6 +31,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.devsaged.lamma.R
+import com.devsaged.lamma.domain.tarneeb.AuctionAction
+import com.devsaged.lamma.domain.tarneeb.AuctionCall
 import com.devsaged.lamma.domain.tarneeb.Suit
 import com.devsaged.lamma.domain.tarneeb.TarneebRoundEntry
 import com.devsaged.lamma.domain.tarneeb.TarneebRules
@@ -207,6 +209,8 @@ fun TarneebRoundDialog(
     var teamBid by remember { mutableStateOf(initial?.teamBid?.bid?.toString().orEmpty()) }
     var trumpSuit by remember { mutableStateOf(initial?.teamBid?.trumpSuit ?: Suit.HEARTS) }
     var sun by remember { mutableStateOf(initial?.teamBid?.sun == true) }
+    val auction = remember { mutableStateListOf(*initial?.auction.orEmpty().toTypedArray()) }
+    var captureAuction by remember { mutableStateOf(auction.isNotEmpty()) }
     var reachedTen by remember { mutableStateOf(initial?.teamBid?.auctionReachedTen == true) }
     var exposedTrump by remember { mutableStateOf(initial?.recordedTrump) }
     var multiplier by remember { mutableStateOf(initial?.teamBid?.multiplier ?: 1) }
@@ -252,6 +256,8 @@ fun TarneebRoundDialog(
                             }
                             else -> Unit
                         }
+                        RowSwitch(stringResource(R.string.entry_auction_history), captureAuction) { captureAuction = it }
+                        if (captureAuction) AuctionEditor(rules, seats, auction)
                         if (rules.doubleRedoubleEnabled) {
                             SectionLabel(stringResource(R.string.entry_multiplier))
                             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -288,6 +294,7 @@ fun TarneebRoundDialog(
                             auctionReachedTen = reachedTen,
                         ),
                         tricks = tricksInt,
+                        auction = if (captureAuction) auction.toList() else emptyList(),
                     )
                 }
                 onSave(entry)
@@ -379,4 +386,49 @@ fun ValidationView(validation: ValidationResult?) {
             )
         }
     }
+}
+
+@Composable
+private fun AuctionEditor(rules: TarneebRules, seats: List<String>, calls: MutableList<AuctionCall>) {
+    var actor by remember { mutableStateOf(-1) }
+    var action by remember { mutableStateOf(AuctionAction.BID) }
+    var amount by remember { mutableStateOf("") }
+    var suit by remember { mutableStateOf<Suit?>(null) }
+    var sun by remember { mutableStateOf(false) }
+    val namedSuit = rules.trumpMode == TrumpMode.BID_INCLUDES_SUIT_OR_SUN
+    val actions = if (rules.doubleRedoubleEnabled) AuctionAction.entries else listOf(AuctionAction.BID, AuctionAction.PASS)
+    val labels = mapOf(AuctionAction.BID to R.string.entry_bid_value, AuctionAction.PASS to R.string.auction_pass,
+        AuctionAction.DOUBLE to R.string.auction_double, AuctionAction.REDOUBLE to R.string.auction_redouble)
+    calls.forEachIndexed { index, call ->
+        val name = seats.getOrNull(call.seat).orEmpty()
+        val description = stringResource(labels.getValue(call.action))
+        Text(stringResource(R.string.auction_line, index + 1, name, description, call.value?.toString().orEmpty()))
+    }
+    if (calls.isNotEmpty()) OutlinedButton(onClick = { calls.removeAt(calls.lastIndex) }) {
+        Text(stringResource(R.string.auction_remove))
+    }
+    SeatPicker(stringResource(R.string.auction_actor), seats, actor) { actor = it }
+    Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+        actions.forEach { candidate -> FilterChip(action == candidate, { action = candidate }, {
+            Text(stringResource(labels.getValue(candidate)))
+        }) }
+    }
+    if (action == AuctionAction.BID) {
+        OutlinedTextField(amount, { amount = it.filter(Char::isDigit).take(2) },
+            label = { Text(stringResource(R.string.entry_bid_value)) },
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number), modifier = Modifier.fillMaxWidth())
+        if (namedSuit) {
+            RowSwitch(stringResource(R.string.entry_sun), sun) { sun = it }
+            if (!sun) SuitPicker(suit) { suit = it }
+        }
+    }
+    val value = amount.toIntOrNull()
+    val valid = actor in 0..3 && (action != AuctionAction.BID || (value != null && rules.isBiddable(value) &&
+        (!namedSuit || sun || suit != null)))
+    OutlinedButton(enabled = valid && calls.size < 65, onClick = {
+        calls.add(AuctionCall(actor, action,
+            value.takeIf { action == AuctionAction.BID }, suit.takeIf { action == AuctionAction.BID && namedSuit && !sun },
+            action == AuctionAction.BID && namedSuit && sun))
+        actor = -1; amount = ""; suit = null; sun = false
+    }) { Text(stringResource(R.string.auction_add)) }
 }

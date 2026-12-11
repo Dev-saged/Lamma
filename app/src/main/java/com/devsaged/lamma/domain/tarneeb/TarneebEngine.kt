@@ -79,6 +79,7 @@ object TarneebEngine {
                 if (tb.sun && (tb.trumpSuit != null || rules.trumpMode != TrumpMode.BID_INCLUDES_SUIT_OR_SUN)) issues += issue(
                     "SUN_CONFLICT", "الصن لا يجتمع مع حكم", "No-trump cannot name a trump suit",
                     "صحّح اختيار الحكم", "Correct the trump selection")
+                issues += Auction.validate(rules, entry.auction, tb).issues
                 if (tb.bidderSeat !in 0..3) issues += issue("SEAT_RANGE", "رقم مقعد غير صالح",
                     "Invalid seat number", "اختر لاعبًا من الأربعة", "Pick one of the four players")
                 when (rules.trumpMode) {

@@ -167,4 +167,12 @@
     <string name="setup_trix_order">Contract order</string>
     <string name="trix_jordan_order">Documented Jordan order</string>
     <string name="trix_free_order">Kingdom owner chooses</string>
+    <string name="entry_auction_history">Record auction details (optional)</string>
+    <string name="auction_pass">Pass</string>
+    <string name="auction_double">Double</string>
+    <string name="auction_redouble">Redouble</string>
+    <string name="auction_line">%1$d. %2$s: %3$s %4$s</string>
+    <string name="auction_remove">Remove last call</string>
+    <string name="auction_actor">Who made the call?</string>
+    <string name="auction_add">Add call</string>
 </resources>

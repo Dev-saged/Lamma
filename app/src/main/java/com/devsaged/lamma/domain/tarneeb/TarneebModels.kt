@@ -92,6 +92,7 @@ data class TarneebRoundEntry(
     /** The round was a redeal (min total bids not met): recorded, not scored. */
     val redeal: Boolean = false,
     val recordedTrump: Suit? = null,
+    val auction: List<AuctionCall> = emptyList(),
 ) {
     fun teamTricks(team: Int): Int =
         tricks.filterIndexed { i, _ -> i % 2 == team }.sum()
