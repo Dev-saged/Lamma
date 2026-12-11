@@ -6,6 +6,8 @@ import android.media.SoundPool
 import com.devsaged.lamma.domain.sound.CommentaryEngine
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.json.Json
 import java.io.File
@@ -16,6 +18,7 @@ class SoundManager(private val context: Context) {
     @Serializable data class ClipMeta(val id: String, val category: String, val text: String, val file: String)
     @Serializable data class PackMeta(val name: String, val dialect: String, val clips: List<ClipMeta>)
 
+    private val updates = Mutex()
     private val ready = ConcurrentHashMap.newKeySet<Int>()
     private val pool = SoundPool.Builder().setMaxStreams(3).setAudioAttributes(
         AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_GAME).build(),
@@ -26,7 +29,7 @@ class SoundManager(private val context: Context) {
     private val installed get() = File(root, "installed")
     private val previous get() = File(root, "previous")
 
-    suspend fun initialize() = withContext(Dispatchers.IO) {
+    suspend fun initialize() = withContext(Dispatchers.IO) { updates.withLock {
         val base = "audio/default_pack"
         defaults = runCatching {
             val manifest = context.assets.open("$base/pack.json").bufferedReader().use { it.readText() }
@@ -36,9 +39,9 @@ class SoundManager(private val context: Context) {
         }.getOrDefault(emptyList())
         if (!installed.exists() && previous.exists()) previous.renameTo(installed)
         loadInstalled()
-    }
+    } }
 
-    suspend fun install(input: InputStream): String = withContext(Dispatchers.IO) {
+    suspend fun install(input: InputStream): String = withContext(Dispatchers.IO) { updates.withLock {
         root.mkdirs()
         val staging = java.nio.file.Files.createTempDirectory(root.toPath(), "pending-").toFile()
         try {
@@ -53,15 +56,15 @@ class SoundManager(private val context: Context) {
             previous.deleteRecursively()
             manifest.name
         } finally { staging.deleteRecursively() }
-    }
+    } }
 
     fun packName(): String? = runCatching { PackImporter.validatedManifest(installed).name }.getOrNull()
 
-    suspend fun removePack() = withContext(Dispatchers.IO) {
+    suspend fun removePack() = withContext(Dispatchers.IO) { updates.withLock {
         check(installed.deleteRecursively())
         previous.deleteRecursively()
         loadInstalled()
-    }
+    } }
 
     private fun loadInstalled() {
         extra.forEach { (_, id) -> pool.unload(id); ready.remove(id) }
