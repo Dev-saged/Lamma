@@ -16,6 +16,7 @@ import com.devsaged.lamma.domain.trix.TrixEngine
 import com.devsaged.lamma.domain.trix.TrixGameState
 import com.devsaged.lamma.domain.trix.TrixRules
 import com.devsaged.lamma.domain.validation.ValidationResult
+import com.devsaged.lamma.domain.validation.issue
 import kotlinx.coroutines.flow.Flow
 import kotlinx.serialization.decodeFromString
 import kotlinx.serialization.encodeToString
@@ -84,7 +85,8 @@ class GameRepository(private val db: LammaDatabase) {
         return state
     }
 
-    suspend fun recordTrixDeal(session: SessionEntity, entry: TrixDealEntry): ValidationResult = db.withTransaction {
+    suspend fun recordTrixDeal(session: SessionEntity, entry: TrixDealEntry, expectedRevision: Int? = null): ValidationResult = db.withTransaction {
+        guardRecording(session.id, expectedRevision)?.let { return@withTransaction it }
         val rules = trixRulesOf(session)
         val state = trixState(session)
         val result = TrixEngine.validate(state, entry)
@@ -98,7 +100,8 @@ class GameRepository(private val db: LammaDatabase) {
         result
     }
 
-    suspend fun recordTarneebRound(session: SessionEntity, entry: TarneebRoundEntry): ValidationResult = db.withTransaction {
+    suspend fun recordTarneebRound(session: SessionEntity, entry: TarneebRoundEntry, expectedRevision: Int? = null): ValidationResult = db.withTransaction {
+        guardRecording(session.id, expectedRevision)?.let { return@withTransaction it }
         val rules = tarneebRulesOf(session)
         val result = TarneebEngine.validate(rules, entry)
         if (!result.isValid) return@withTransaction result
@@ -107,6 +110,18 @@ class GameRepository(private val db: LammaDatabase) {
         val winner = TarneebEngine.winner(rules, entry, totals(session.id))
         if (winner != null) completeSession(session.id, winner)
         result
+    }
+
+    suspend fun revision(sessionId: Long): Int = db.rounds().maxSeq(sessionId)
+
+    private suspend fun guardRecording(sessionId: Long, expected: Int?): ValidationResult? {
+        if (db.sessions().byId(sessionId)?.status != SessionStatus.ACTIVE.name) return ValidationResult.of(
+            issue("SESSION_CLOSED", "الجلسة ليست مفتوحة", "Session is not open",
+                "ارجع لقائمة الجلسات", "Go back to the session list"))
+        if (expected != null && expected != revision(sessionId)) return ValidationResult.of(
+            issue("ROUND_CHANGED", "تغيّر سجل الجلسة", "The session changed",
+                "راجع النقاط وافتح إدخال جولة جديدة", "Review the scores and open a new round"))
+        return null
     }
 
     private fun activeEvents(rows: List<RoundEntity>): List<RoundEntity> {

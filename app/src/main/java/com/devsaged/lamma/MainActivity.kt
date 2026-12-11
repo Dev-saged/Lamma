@@ -1,6 +1,7 @@
 package com.devsaged.lamma
 
 import android.content.Context
+import android.content.res.Configuration
 import android.os.Bundle
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.setContent
@@ -28,7 +29,7 @@ class MainActivity : ComponentActivity() {
             SettingsStore.AppLanguage.EN -> Locale("en")
             SettingsStore.AppLanguage.SYSTEM -> Locale.getDefault()
         }
-        val config = newBase.resources.configuration
+        val config = Configuration(newBase.resources.configuration)
         config.setLocale(locale)
         config.setLayoutDirection(locale)
         super.attachBaseContext(newBase.createConfigurationContext(config))

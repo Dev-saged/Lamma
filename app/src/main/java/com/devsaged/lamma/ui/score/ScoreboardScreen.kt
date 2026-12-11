@@ -55,6 +55,7 @@ fun ScoreboardScreen(
     })
     val ui by vm.state.collectAsState()
     var showEntry by remember { mutableStateOf(false) }
+    var entryRevision by remember { mutableStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
 
     val session = ui.session
@@ -120,7 +121,7 @@ fun ScoreboardScreen(
                     Text(stringResource(R.string.action_log))
                 }
                 if (!ui.completed) {
-                    Button(onClick = { showEntry = true }, modifier = Modifier.weight(1.4f)) {
+                    Button(onClick = { entryRevision = ui.revision; showEntry = true }, modifier = Modifier.weight(1.4f)) {
                         Text(stringResource(R.string.action_new_round))
                     }
                 } else {
@@ -150,7 +151,7 @@ fun ScoreboardScreen(
                 state = ui.trixState!!,
                 onDismiss = { showEntry = false },
                 onSave = { entry ->
-                    vm.recordTrix(entry) { ok -> if (ok) showEntry = false }
+                    vm.recordTrix(entry, entryRevision) { ok -> if (ok) showEntry = false }
                 },
                 validation = ui.lastValidation,
             )
@@ -160,7 +161,7 @@ fun ScoreboardScreen(
                 rules = ui.tarneebRules!!,
                 onDismiss = { showEntry = false },
                 onSave = { entry ->
-                    vm.recordTarneeb(entry) { ok -> if (ok) showEntry = false }
+                    vm.recordTarneeb(entry, entryRevision) { ok -> if (ok) showEntry = false }
                 },
                 validation = ui.lastValidation,
             )

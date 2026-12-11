@@ -24,6 +24,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -309,17 +310,18 @@ private fun RowSwitch(label: String, checked: Boolean, onChange: (Boolean) -> Un
 @Composable
 fun ValidationView(validation: ValidationResult?) {
     if (validation == null || validation.isValid) return
+    val ar = LocalConfiguration.current.locales[0].language == "ar"
     Column(Modifier.padding(top = 8.dp)) {
         validation.errors.forEach { issue ->
             Text(
-                "• ${issue.messageAr} — ${issue.fixHintAr}",
+                if (ar) "${issue.messageAr}. ${issue.fixHintAr}" else "${issue.messageEn}. ${issue.fixHintEn}",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
             )
         }
         validation.warnings.forEach { issue ->
             Text(
-                "• ${issue.messageAr}",
+                if (ar) issue.messageAr else issue.messageEn,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.tertiary,
             )

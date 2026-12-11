@@ -27,6 +27,7 @@ data class ScoreUiState(
     val trixRules: TrixRules? = null,
     val tarneebRules: TarneebRules? = null,
     val lastValidation: ValidationResult? = null,
+    val revision: Int = 0,
     val canRedo: Boolean = false,
     val completed: Boolean = false,
     val winnerTeam: Int? = null,
@@ -43,9 +44,12 @@ class ScoreViewModel(
     init { refresh() }
 
     fun refresh() {
-        viewModelScope.launch {
+        viewModelScope.launch { load() }
+    }
+
+    private suspend fun load() {
             val s = repo.session(sessionId) ?: run {
-                _state.value = ScoreUiState(loading = false); return@launch
+                _state.value = ScoreUiState(loading = false); return
             }
             val isTrix = s.family == GameFamily.TRIX.name
             _state.value = ScoreUiState(
@@ -54,6 +58,7 @@ class ScoreViewModel(
                 seats = repo.seatsOf(s),
                 totals = repo.totals(s.id),
                 rounds = repo.effectiveRounds(s.id),
+                revision = repo.revision(s.id),
                 canRedo = repo.canRedo(s.id),
                 trixState = if (isTrix) repo.trixState(s) else null,
                 trixRules = if (isTrix) repo.trixRulesOf(s) else null,
@@ -61,25 +66,24 @@ class ScoreViewModel(
                 completed = s.status == "COMPLETED",
                 winnerTeam = s.winnerTeam,
             )
-        }
     }
 
-    fun recordTrix(entry: TrixDealEntry, onDone: (Boolean) -> Unit) {
+    fun recordTrix(entry: TrixDealEntry, revision: Int, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
-            val result = repo.recordTrixDeal(s, entry)
-            _state.value = _state.value.copy(lastValidation = result)
-            refresh()
+            val result = repo.recordTrixDeal(s, entry, revision)
+            if (result.isValid) load()
+            else _state.value = _state.value.copy(lastValidation = result)
             onDone(result.isValid)
         }
     }
 
-    fun recordTarneeb(entry: TarneebRoundEntry, onDone: (Boolean) -> Unit) {
+    fun recordTarneeb(entry: TarneebRoundEntry, revision: Int, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
-            val result = repo.recordTarneebRound(s, entry)
-            _state.value = _state.value.copy(lastValidation = result)
-            refresh()
+            val result = repo.recordTarneebRound(s, entry, revision)
+            if (result.isValid) load()
+            else _state.value = _state.value.copy(lastValidation = result)
             onDone(result.isValid)
         }
     }
