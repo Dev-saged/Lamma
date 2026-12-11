@@ -89,8 +89,9 @@ fun ScoreboardScreen(
             val highest = ui.totals.max()
             val lowest = ui.totals.min()
             val latest = ui.rounds.lastOrNull()?.let { app.gameRepository.json.decodeFromString<List<Int>>(it.deltasJson) }
-            if (ui.trixState != null && !ui.completed) {
-                Text(stringResource(R.string.score_kingdom_owner, seats.seats[ui.trixState.kingdomOwnerSeat]))
+            val trix = ui.trixState
+            if (trix != null && !ui.completed) {
+                Text(stringResource(R.string.score_kingdom_owner, seats.seats[trix.kingdomOwnerSeat]))
                 Spacer(Modifier.height(6.dp))
             }
             seats.seats.forEachIndexed { seat, name ->
