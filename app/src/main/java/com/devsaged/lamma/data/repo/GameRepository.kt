@@ -184,30 +184,49 @@ class GameRepository(private val db: LammaDatabase) {
 
     private class RejectedCorrection(val validation: ValidationResult) : RuntimeException()
 
-    private suspend fun latestCorrection(session: SessionEntity, revision: Int,
-                                         replace: suspend (SessionEntity) -> ValidationResult): ValidationResult {
+    private suspend fun correctRound(session: SessionEntity, revision: Int, targetSeq: Int?,
+                                     replace: suspend (SessionEntity) -> ValidationResult): ValidationResult {
         return try {
             db.withTransaction {
                 val check = ValidationResult.of(issue("ROUND_CHANGED", "تغيّر سجل الجلسة", "The session changed",
                     "أغلق التعديل وافتحه من جديد", "Close the edit and reopen it"))
-                val target = effectiveRounds(session.id).lastOrNull()
-                if (revision(session.id) != revision || target == null) return@withTransaction check
-                val old = json.decodeFromString<List<Int>>(target.deltasJson)
-                append(session, "correction_revert", null, old.map { -it }, undoesSeq = target.seq)
+                val effective = effectiveRounds(session.id)
+                val index = if (targetSeq == null) effective.lastIndex else effective.indexOfFirst { it.seq == targetSeq }
+                if (revision(session.id) != revision || index < 0) return@withTransaction check
+                val suffix = effective.drop(index)
+                for (row in suffix.asReversed()) {
+                    val old = json.decodeFromString<List<Int>>(row.deltasJson)
+                    append(session, "correction_revert", null, old.map { -it }, undoesSeq = row.seq)
+                }
                 setOutcome(session.id, false, null)
                 val current = db.sessions().byId(session.id) ?: throw RejectedCorrection(check)
                 val result = replace(current)
                 if (!result.isValid) throw RejectedCorrection(result)
+                for ((offset, row) in suffix.drop(1).withIndex()) {
+                    val live = db.sessions().byId(session.id) ?: throw RejectedCorrection(check)
+                    val payload = requireNotNull(row.payloadJson)
+                    val replay = when (row.kind) {
+                        "trix_deal" -> recordTrixDeal(live, json.decodeFromString<TrixDealEntry>(payload))
+                        "tarneeb_round" -> recordTarneebRound(live, json.decodeFromString<TarneebRoundEntry>(payload))
+                        else -> throw RejectedCorrection(check)
+                    }
+                    if (!replay.isValid) {
+                        val ordinal = index + offset + 2
+                        throw RejectedCorrection(ValidationResult(listOf(issue("REPLAY_CONFLICT",
+                            "التعديل يتعارض مع الجولة $ordinal", "This edit conflicts with round $ordinal",
+                            "لم تتغيّر أي جولة", "No rounds were changed")) + replay.issues))
+                    }
+                }
                 result
             }
         } catch (rejected: RejectedCorrection) { rejected.validation }
     }
 
-    suspend fun correctLatestTrix(session: SessionEntity, entry: TrixDealEntry, revision: Int) =
-        latestCorrection(session, revision) { recordTrixDeal(it, entry) }
+    suspend fun correctTrix(session: SessionEntity, entry: TrixDealEntry, revision: Int, targetSeq: Int? = null) =
+        correctRound(session, revision, targetSeq) { recordTrixDeal(it, entry) }
 
-    suspend fun correctLatestTarneeb(session: SessionEntity, entry: TarneebRoundEntry, revision: Int) =
-        latestCorrection(session, revision) { recordTarneebRound(it, entry) }
+    suspend fun correctTarneeb(session: SessionEntity, entry: TarneebRoundEntry, revision: Int, targetSeq: Int? = null) =
+        correctRound(session, revision, targetSeq) { recordTarneebRound(it, entry) }
 
     /** Opening balance for a session that starts from a non-zero point. */
     suspend fun recordOpeningBalance(session: SessionEntity, perSeat: List<Int>) {

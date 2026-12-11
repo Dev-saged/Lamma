@@ -126,7 +126,7 @@
     <string name="backup_imported">تم استيراد الجلسات.</string>
     <string name="backup_error">تعذّر إكمال النسخ الاحتياطي. تحقّق من الملف وحاول من جديد.</string>
     <string name="stats_progress">تطوّر النقاط في آخر جلسة مكتملة</string>
-    <string name="action_correct_latest">صحّح آخر جولة</string>
+    <string name="action_correct_round">صحّح الجولة</string>
     <string name="setup_rules_required">اختر قواعد الجلسة قبل البدء</string>
     <string name="setup_partnership_rule">نتيجة الشراكة</string>
     <string name="rule_worst">فريق صاحب أقل رصيد يخسر</string>

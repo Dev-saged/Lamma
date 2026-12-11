@@ -60,7 +60,7 @@ fun ScoreboardScreen(
     })
     val ui by vm.state.collectAsState()
     var showEntry by remember { mutableStateOf(false) }
-    var correcting by remember { mutableStateOf(false) }
+    var correctionSeq by remember { mutableStateOf<Int?>(null) }
     var entryRevision by remember { mutableStateOf(0) }
     var showLog by remember { mutableStateOf(false) }
 
@@ -132,7 +132,7 @@ fun ScoreboardScreen(
                     Text(stringResource(R.string.action_log))
                 }
                 if (!ui.completed) {
-                    Button(onClick = { correcting = false; entryRevision = ui.revision; showEntry = true }, modifier = Modifier.weight(1.4f)) {
+                    Button(onClick = { correctionSeq = null; entryRevision = ui.revision; showEntry = true }, modifier = Modifier.weight(1.4f)) {
                         Text(stringResource(R.string.action_new_round))
                     }
                 } else {
@@ -162,10 +162,10 @@ fun ScoreboardScreen(
                 state = ui.trixState!!,
                 onDismiss = { showEntry = false },
                 onSave = { entry ->
-                    vm.recordTrix(entry, entryRevision, correcting) { ok -> if (ok) showEntry = false }
+                    vm.recordTrix(entry, entryRevision, correctionSeq) { ok -> if (ok) showEntry = false }
                 },
                 validation = ui.lastValidation,
-                initial = if (correcting) ui.rounds.lastOrNull()?.payloadJson?.let { app.gameRepository.json.decodeFromString<TrixDealEntry>(it) } else null,
+                initial = if (correctionSeq != null) ui.rounds.firstOrNull { it.seq == correctionSeq }?.payloadJson?.let { app.gameRepository.json.decodeFromString<TrixDealEntry>(it) } else null,
             )
         } else {
             TarneebRoundDialog(
@@ -173,16 +173,16 @@ fun ScoreboardScreen(
                 rules = ui.tarneebRules!!,
                 onDismiss = { showEntry = false },
                 onSave = { entry ->
-                    vm.recordTarneeb(entry, entryRevision, correcting) { ok -> if (ok) showEntry = false }
+                    vm.recordTarneeb(entry, entryRevision, correctionSeq) { ok -> if (ok) showEntry = false }
                 },
                 validation = ui.lastValidation,
-                initial = if (correcting) ui.rounds.lastOrNull()?.payloadJson?.let { app.gameRepository.json.decodeFromString<TarneebRoundEntry>(it) } else null,
+                initial = if (correctionSeq != null) ui.rounds.firstOrNull { it.seq == correctionSeq }?.payloadJson?.let { app.gameRepository.json.decodeFromString<TarneebRoundEntry>(it) } else null,
             )
         }
     }
     if (showLog) {
-        RoundLogDialog(ui = ui, onDismiss = { showLog = false }, onCorrect = {
-            correcting = true; entryRevision = ui.revision; showLog = false; showEntry = true
+        RoundLogDialog(ui = ui, onDismiss = { showLog = false }, onCorrect = { seq ->
+            correctionSeq = seq; entryRevision = ui.revision; showLog = false; showEntry = true
         })
     }
 }
@@ -251,14 +251,11 @@ fun winnerText(ui: ScoreUiState): String {
 }
 
 @Composable
-fun RoundLogDialog(ui: ScoreUiState, onDismiss: () -> Unit, onCorrect: () -> Unit) {
+fun RoundLogDialog(ui: ScoreUiState, onDismiss: () -> Unit, onCorrect: (Int) -> Unit) {
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
         confirmButton = {
             OutlinedButton(onClick = onDismiss) { Text(stringResource(R.string.action_close)) }
-        },
-        dismissButton = {
-            if (ui.rounds.isNotEmpty()) OutlinedButton(onClick = onCorrect) { Text(stringResource(R.string.action_correct_latest)) }
         },
         title = { Text(stringResource(R.string.log_title)) },
         text = {
@@ -269,6 +266,9 @@ fun RoundLogDialog(ui: ScoreUiState, onDismiss: () -> Unit, onCorrect: () -> Uni
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
                         val deltas = r.deltasJson.removePrefix("[").removeSuffix("]")
                         Text(deltas, style = MaterialTheme.typography.bodyMedium)
+                        if (ui.rounds.any { it.seq == r.seq }) OutlinedButton(onClick = { onCorrect(r.seq) }) {
+                            Text(stringResource(R.string.action_correct_round))
+                        }
                     }
                     HorizontalDivider()
                 }

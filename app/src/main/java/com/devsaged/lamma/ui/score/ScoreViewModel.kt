@@ -106,28 +106,28 @@ class ScoreViewModel(
             )
     }
 
-    fun recordTrix(entry: TrixDealEntry, revision: Int, correction: Boolean, onDone: (Boolean) -> Unit) {
+    fun recordTrix(entry: TrixDealEntry, revision: Int, correctionSeq: Int?, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
             val before = _state.value
-            val result = if (correction) repo.correctLatestTrix(s, entry, revision) else repo.recordTrixDeal(s, entry, revision)
+            val result = if (correctionSeq != null) repo.correctTrix(s, entry, revision, correctionSeq) else repo.recordTrixDeal(s, entry, revision)
             if (result.isValid) {
                 load()
-                if (!correction) scoreAudio(before, _state.value, false)
+                if (correctionSeq == null) scoreAudio(before, _state.value, false)
             }
             else _state.value = _state.value.copy(lastValidation = result)
             onDone(result.isValid)
         }
     }
 
-    fun recordTarneeb(entry: TarneebRoundEntry, revision: Int, correction: Boolean, onDone: (Boolean) -> Unit) {
+    fun recordTarneeb(entry: TarneebRoundEntry, revision: Int, correctionSeq: Int?, onDone: (Boolean) -> Unit) {
         viewModelScope.launch {
             val s = repo.session(sessionId) ?: return@launch
             val before = _state.value
-            val result = if (correction) repo.correctLatestTarneeb(s, entry, revision) else repo.recordTarneebRound(s, entry, revision)
+            val result = if (correctionSeq != null) repo.correctTarneeb(s, entry, revision, correctionSeq) else repo.recordTarneebRound(s, entry, revision)
             if (result.isValid) {
                 load()
-                if (!correction && !entry.redeal) {
+                if (correctionSeq == null && !entry.redeal) {
                     val sweep = entry.tricks[0] + entry.tricks[2] == 13 || entry.tricks[1] + entry.tricks[3] == 13
                     scoreAudio(before, _state.value, sweep)
                 }
