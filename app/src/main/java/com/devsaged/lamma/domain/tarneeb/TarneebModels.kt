@@ -1,5 +1,7 @@
 package com.devsaged.lamma.domain.tarneeb
 
+enum class QualifiedTieBreak { TEAM_TOTAL, LEADER_ONLY, LEADER_THEN_TEAM }
+
 enum class Suit { CLUBS, DIAMONDS, HEARTS, SPADES }
 
 /** How the trump is decided in a Tarneeb system. */
@@ -46,6 +48,7 @@ data class TarneebRules(
     val dakakRuleEnabled: Boolean = false,
     val partnerMustBePositiveToWin: Boolean = false,
     val bid13DecidesGame: Boolean = false,
+    val qualifiedTieBreak: QualifiedTieBreak = QualifiedTieBreak.TEAM_TOTAL,
     /** Classic detail: 13 becomes biddable only once the auction reaches 10. */
     val thirteenRequiresBiddingReached10: Boolean = false,
     /** Egyptian: a failed 13 contract costs 16, not 13 (classic costs the bid). */

@@ -148,18 +148,33 @@ object TarneebEngine {
                 return if (entry.tricks[bidder13] == 13) bidder13 % 2 else (bidder13 + 1) % 2
             }
         }
-        val teamTotals = intArrayOf(
-            totals[0] + totals[2],
-            totals[1] + totals[3],
-        )
+        fun compare(a: Int, b: Int): Int? = when {
+            a > b -> 0
+            b > a -> 1
+            else -> null
+        }
+        // Team variants mirror the team's score into both seats for display.
+        // Adding the two seats would incorrectly double the real team score.
+        if (!rules.individualBidding) {
+            val a = totals[0]
+            val b = totals[1]
+            return if (maxOf(a, b) >= rules.targetScore) compare(a, b) else null
+        }
+        val teamTotals = intArrayOf(totals[0] + totals[2], totals[1] + totals[3])
+        val lead0 = maxOf(totals[0], totals[2])
+        val lead1 = maxOf(totals[1], totals[3])
         return if (rules.partnerMustBePositiveToWin) {
-            // A team qualifies when one partner reached the target and the other is above zero.
             val q0 = (totals[0] >= rules.targetScore && totals[2] > 0) ||
                      (totals[2] >= rules.targetScore && totals[0] > 0)
             val q1 = (totals[1] >= rules.targetScore && totals[3] > 0) ||
                      (totals[3] >= rules.targetScore && totals[1] > 0)
             when {
-                q0 && q1 -> if (teamTotals[0] >= teamTotals[1]) 0 else 1
+                q0 && q1 -> when (rules.qualifiedTieBreak) {
+                    QualifiedTieBreak.TEAM_TOTAL -> compare(teamTotals[0], teamTotals[1])
+                    QualifiedTieBreak.LEADER_ONLY -> compare(lead0, lead1)
+                    QualifiedTieBreak.LEADER_THEN_TEAM -> compare(lead0, lead1)
+                        ?: compare(teamTotals[0], teamTotals[1])
+                }
                 q0 -> 0
                 q1 -> 1
                 else -> null

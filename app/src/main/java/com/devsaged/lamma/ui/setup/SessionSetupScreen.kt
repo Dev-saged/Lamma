@@ -58,7 +58,7 @@ fun SessionSetupScreen(
     val json = remember { Json { ignoreUnknownKeys = true; encodeDefaults = true } }
     val players by app.database.players().observeAll().collectAsState(initial = emptyList())
 
-    val game = gameCatalog.firstOrNull { gameKey.startsWith(it.key) } ?: gameCatalog.first()
+    val game = gameCatalog.firstOrNull { gameKey == it.key } ?: gameCatalog.first()
     val isTrix = game.family == "TRIX"
     val isPartnership = gameKey.contains("PARTNERSHIP") || !isTrix
     val baseGameKey = game.key

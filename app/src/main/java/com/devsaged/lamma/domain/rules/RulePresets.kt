@@ -1,5 +1,6 @@
 package com.devsaged.lamma.domain.rules
 
+import com.devsaged.lamma.domain.tarneeb.QualifiedTieBreak
 import com.devsaged.lamma.domain.tarneeb.TarneebRules
 import com.devsaged.lamma.domain.tarneeb.TrumpMode
 import com.devsaged.lamma.domain.trix.TrixRules
@@ -57,6 +58,7 @@ object RulePresets {
         kabootWhenBid13 = 26,
         madeScoresActualTricks = false,
         partnerMustBePositiveToWin = true,
+        qualifiedTieBreak = QualifiedTieBreak.LEADER_ONLY,
     )
 
     /**
@@ -66,7 +68,9 @@ object RulePresets {
      * the table's rules before the session; neither is treated as the default.
      */
     fun tarneebSyrian41Exposed() = tarneebSyrian41().copy(
+        systemName = "SYRIAN_41_EXPOSED",
         trumpMode = TrumpMode.EXPOSED_CARD,
+        qualifiedTieBreak = QualifiedTieBreak.LEADER_THEN_TEAM,
         forbiddenBids = setOf(6),
         minTotalBids = 12,
         bidValueTable = buildMap {

@@ -73,8 +73,8 @@ class TarneebEngineTest {
         val made = TarneebRoundEntry(
             teamBid = TeamBid(bidderSeat = 0, bid = 7, trumpSuit = Suit.HEARTS),
             tricks = listOf(5, 2, 5, 1))
-        assertEquals(0, TarneebEngine.winner(classic, made, listOf(22, 10, 20, 5)))
-        assertNull(TarneebEngine.winner(classic, made, listOf(20, 10, 20, 5)))
+        assertEquals(0, TarneebEngine.winner(classic, made, listOf(42, 10, 42, 10)))
+        assertNull(TarneebEngine.winner(classic, made, listOf(21, 10, 21, 10)))
     }
 
     // ---------- Egyptian ----------
@@ -152,7 +152,7 @@ class TarneebEngineTest {
         assertNull(TarneebEngine.winner(sy41, e, listOf(41, 0, 0, 10)))
         // partner above zero -> team0 wins
         assertEquals(0, TarneebEngine.winner(sy41, e, listOf(41, 0, 1, 10)))
-        // both qualify same round -> higher team total
+        // Both qualify: higher individual leader wins in the hearts variant.
         assertEquals(1, TarneebEngine.winner(sy41, e, listOf(41, 45, 1, 5)))
     }
 
@@ -204,5 +204,12 @@ class TarneebEngineTest {
         assertTrue(!sy41x.isBiddable(6))
         assertEquals(14, sy41.bidValue(7))
         assertEquals(14, sy41x.bidValue(7))
+    }
+    @Test fun `41 sources disagree on how tied individual leaders are resolved`() {
+        val e = TarneebRoundEntry(bids = listOf(3, 3, 3, 3), tricks = listOf(4, 3, 3, 3))
+        val totals = listOf(41, 41, 8, 2)
+        assertNull(TarneebEngine.winner(sy41, e, totals))
+        assertEquals(0, TarneebEngine.winner(sy41x, e, totals))
+        assertNull(TarneebEngine.winner(fh, e, listOf(41, 42, 8, 7)))
     }
 }
