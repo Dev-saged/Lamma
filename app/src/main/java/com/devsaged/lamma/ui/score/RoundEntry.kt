@@ -53,7 +53,10 @@ fun TrixDealDialog(
     validation: ValidationResult?,
     initial: TrixDealEntry? = null,
 ) {
-    val remaining = if (initial == null) state.remainingContracts else TrixContract.entries.toSet()
+    val remaining = if (initial != null) TrixContract.entries.toSet() else {
+        val next = state.rules.fixedContractOrder?.firstOrNull { it in state.remainingContracts }
+        next?.let(::setOf) ?: state.remainingContracts
+    }
     val selected = remember { mutableStateListOf(*initial?.contracts.orEmpty().toTypedArray()) }
     val complex = state.rules.complexEnabled
 

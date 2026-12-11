@@ -41,6 +41,7 @@ import com.devsaged.lamma.R
 import com.devsaged.lamma.data.db.PlayerEntity
 import com.devsaged.lamma.data.db.RuleSetEntity
 import com.devsaged.lamma.domain.tarneeb.TarneebRules
+import com.devsaged.lamma.domain.trix.TrixContract
 import com.devsaged.lamma.domain.model.GameFamily
 import com.devsaged.lamma.domain.model.SeatAssignment
 import com.devsaged.lamma.domain.rules.RulePresets
@@ -87,6 +88,9 @@ fun SessionSetupScreen(
     var tarneebTarget by remember { mutableStateOf("") }
     var trixDoubling by remember { mutableStateOf<Boolean?>(null) }
     var worstLoses by remember { mutableStateOf<Boolean?>(null) }
+    var swappedPenalties by remember { mutableStateOf<Boolean?>(null) }
+    var fixedOrder by remember { mutableStateOf<Boolean?>(null) }
+    val canFixOrder = isTrix && !baseGameKey.contains("COMPLEX")
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(game.titleRes)) }) },
@@ -132,6 +136,12 @@ fun SessionSetupScreen(
                 }
                 Text(stringResource(R.string.setup_trix_doubling))
                 RuleChoice(trixDoubling, { trixDoubling = it })
+                Text(stringResource(R.string.setup_trix_penalties))
+                RuleChoice(swappedPenalties, { swappedPenalties = it }, R.string.trix_swapped_penalties, R.string.trix_standard_penalties)
+                if (canFixOrder) {
+                    Text(stringResource(R.string.setup_trix_order))
+                    RuleChoice(fixedOrder, { fixedOrder = it }, R.string.trix_jordan_order, R.string.trix_free_order)
+                }
                 if (isPartnership) {
                     Text(stringResource(R.string.setup_partnership_rule))
                     RuleChoice(worstLoses, { worstLoses = it }, R.string.rule_worst, R.string.rule_sum)
@@ -182,7 +192,8 @@ fun SessionSetupScreen(
                 (tarneebTarget.toIntOrNull() ?: 0) > 0 &&
                 if (customBase?.individualBidding == true) (customMin.toIntOrNull() ?: -1) in 0..52
                 else (customKaboot.toIntOrNull() ?: 0) > 0 && (customKaboot13.toIntOrNull() ?: 0) > 0)
-            val rulesReady = if (isTrix) trixDoubling != null && (!isPartnership || worstLoses != null) else customValid
+            val rulesReady = if (isTrix) trixDoubling != null && swappedPenalties != null &&
+                (!canFixOrder || fixedOrder != null) && (!isPartnership || worstLoses != null) else customValid
             val ready = rulesReady && names.all { it.isNotBlank() } && names.map { it.trim().lowercase() }.toSet().size == 4
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
@@ -208,7 +219,11 @@ fun SessionSetupScreen(
                                     }
                                     json.encodeToString(
                                         com.devsaged.lamma.domain.trix.TrixRules.serializer(),
-                                        base.copy(doublingEnabled = trixDoubling == true, partnershipWorstLoses = worstLoses == true))
+                                        base.copy(doublingEnabled = trixDoubling == true, partnershipWorstLoses = worstLoses == true,
+                                            dinariPerCard = if (swappedPenalties == true) -15 else -10,
+                                            ltooshPerTrick = if (swappedPenalties == true) -10 else -15,
+                                            fixedContractOrder = if (fixedOrder == true) listOf(TrixContract.TRIX, TrixContract.BANAT,
+                                                TrixContract.KING_OF_HEARTS, TrixContract.DINARI, TrixContract.LTOOSH) else null))
                                 }
                                 else -> {
                                     val base = when (baseGameKey) {

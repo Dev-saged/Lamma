@@ -161,4 +161,10 @@
     <string name="score_previous">قبل الجولة: %1$s</string>
     <string name="score_no_decided_winner">الجلسة منتهية بلا فائز محسوم</string>
     <string name="entry_reached_ten">المزايدة وصلت ١٠ قبل طلب ١٣</string>
+    <string name="setup_trix_penalties">الديناري واللطوش</string>
+    <string name="trix_swapped_penalties">الديناري ١٥، اللطوش ١٠</string>
+    <string name="trix_standard_penalties">الديناري ١٠، اللطوش ١٥</string>
+    <string name="setup_trix_order">ترتيب العقود</string>
+    <string name="trix_jordan_order">الترتيب الأردني الموثّق</string>
+    <string name="trix_free_order">صاحب المملكة يختار</string>
 </resources>
