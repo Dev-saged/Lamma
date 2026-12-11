@@ -93,7 +93,8 @@ fun SessionSetupScreen(
 
     val names = remember { mutableStateListOf("", "", "", "") }
     var kingdomOwner by remember { mutableStateOf(0) }
-    var startingScore by remember { mutableStateOf("0") }
+    val openingScores = remember { mutableStateListOf("0", "0", "0", "0") }
+    var creating by remember { mutableStateOf(false) }
 
     // Editable rule fields (review before the session starts, per the house rules).
     var tarneebTarget by remember { mutableStateOf("") }
@@ -209,13 +210,13 @@ fun SessionSetupScreen(
                     modifier = Modifier.fillMaxWidth(),
                 )
             }
-            OutlinedTextField(
-                value = startingScore,
-                onValueChange = { startingScore = it.filter { c -> c.isDigit() || c == '-' }.take(4) },
-                label = { Text(stringResource(R.string.setup_starting_score)) },
-                supportingText = { Text(stringResource(R.string.setup_starting_score_hint)) },
-                modifier = Modifier.fillMaxWidth(),
-            )
+            Text(stringResource(R.string.setup_starting_score), style = MaterialTheme.typography.titleSmall)
+            for (seat in 0..3) {
+                OutlinedTextField(value = openingScores[seat], onValueChange = { value ->
+                    openingScores[seat] = value.filterIndexed { index, c -> c.isDigit() || (index == 0 && c == '-') }.take(5)
+                }, label = { Text(names[seat].ifBlank { stringResource(R.string.setup_player_n, seat + 1) }) },
+                    modifier = Modifier.fillMaxWidth())
+            }
             Spacer(Modifier.height(4.dp))
             val valueTable = (2..13).mapNotNull { bid ->
                 customValues[bid - 2].toIntOrNull()?.takeIf { it > 0 }?.let { bid to it }
@@ -227,14 +228,19 @@ fun SessionSetupScreen(
                 else (customKaboot.toIntOrNull() ?: 0) > 0 && (customKaboot13.toIntOrNull() ?: 0) > 0)
             val rulesReady = if (isTrix) trixDoubling != null && swappedPenalties != null &&
                 (!canFixOrder || fixedOrder != null) && (!isPartnership || worstLoses != null) else customValid
-            val ready = rulesReady && names.all { it.isNotBlank() } && names.map { it.trim().lowercase() }.toSet().size == 4
+            val scoresValid = openingScores.all { it.toIntOrNull()?.let { value -> value in -9999..9999 } == true } &&
+                (isTrix || (customBase?.individualBidding ?: (baseGameKey in setOf("TARNEEB_SYRIAN41", "TARNEEB_SYRIAN41_EXPOSED", "TARNEEB_400"))) ||
+                    (openingScores[0].toIntOrNull() == openingScores[2].toIntOrNull() && openingScores[1].toIntOrNull() == openingScores[3].toIntOrNull()))
+            val ready = !creating && scoresValid && rulesReady && names.all { it.isNotBlank() } && names.map { it.trim().lowercase() }.toSet().size == 4
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.action_back))
                 }
                 Button(
                     onClick = {
+                        creating = true
                         scope.launch {
+                            try {
                             // Register new names in the players registry.
                             names.forEach { n ->
                                 if (players.none { it.name.equals(n, ignoreCase = true) }) {
@@ -297,15 +303,10 @@ fun SessionSetupScreen(
                                 rulesJson = rulesJson,
                                 seats = SeatAssignment(names.map { it.trim() }),
                                 kingdomOwnerSeat = if (isTrix) kingdomOwner else 0,
+                                openingBalances = openingScores.map { it.toInt() },
                             )
-                            val start = startingScore.toIntOrNull() ?: 0
-                            if (start != 0) {
-                                app.gameRepository.session(id)?.let { s ->
-                                    app.gameRepository.recordOpeningBalance(s,
-                                        listOf(start, start, start, start))
-                                }
-                            }
                             onStart(id)
+                            } finally { creating = false }
                         }
                     },
                     enabled = ready,
@@ -314,6 +315,7 @@ fun SessionSetupScreen(
                     Text(stringResource(R.string.action_start_session))
                 }
             }
+            if (!scoresValid) Text(stringResource(R.string.setup_opening_invalid), color = MaterialTheme.colorScheme.error)
             if (!rulesReady) Text(stringResource(R.string.setup_rules_required))
             if (names.any { it.isBlank() } || names.map { it.trim().lowercase() }.toSet().size != 4) {
                 Text(stringResource(R.string.setup_names_required),

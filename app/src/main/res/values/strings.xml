@@ -185,4 +185,5 @@
     <string name="custom_defenders_score">الخصم يسجّل لمّاته عند كسر الطلب</string>
     <string name="custom_bid_values">قيمة كل طلب (اتركه فارغًا لمنعه)</string>
     <string name="custom_bid_points">نقاط طلب %1$d</string>
+    <string name="setup_opening_invalid">تحقّق من النقاط الافتتاحية. إذا كان الحساب للفريق، أدخل نفس الرصيد للشريكين.</string>
 </resources>

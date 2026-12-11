@@ -43,14 +43,20 @@ class GameRepository(private val db: LammaDatabase) {
         seats: SeatAssignment,
         kingdomOwnerSeat: Int = 0,
         now: Long = System.currentTimeMillis(),
-    ): Long = db.sessions().insert(
-        SessionEntity(
+        openingBalances: List<Int> = listOf(0, 0, 0, 0),
+    ): Long = db.withTransaction {
+        require(openingBalances.size == 4 && openingBalances.all { it in -9999..9999 })
+        require(kingdomOwnerSeat in 0..3)
+        val session = SessionEntity(
             gameKey = gameKey, family = family.name, rulesJson = rulesJson,
             seatsJson = json.encodeToString(SeatAssignment.serializer(), seats),
             status = SessionStatus.ACTIVE.name, kingdomOwnerSeat = kingdomOwnerSeat,
             createdAt = now, updatedAt = now,
         )
-    )
+        val id = db.sessions().insert(session)
+        if (openingBalances.any { it != 0 }) append(session.copy(id = id), "opening_balance", null, openingBalances, note = "opening")
+        id
+    }
 
     fun seatsOf(session: SessionEntity): SeatAssignment =
         json.decodeFromString(SeatAssignment.serializer(), session.seatsJson)
@@ -74,7 +80,8 @@ class GameRepository(private val db: LammaDatabase) {
     /** Current Trix game state, folded from the session's scored deals. */
     suspend fun trixState(session: SessionEntity): TrixGameState {
         val rules = trixRulesOf(session)
-        var state = TrixGameState(rules, session.kingdomOwnerSeat)
+        val opening = scoreHistory(session.id).first()
+        var state = TrixGameState(rules, session.kingdomOwnerSeat, totals = opening)
         effectiveRounds(session.id)
             .filter { it.kind == "trix_deal" }
             .forEach { row ->
@@ -227,11 +234,6 @@ class GameRepository(private val db: LammaDatabase) {
 
     suspend fun correctTarneeb(session: SessionEntity, entry: TarneebRoundEntry, revision: Int, targetSeq: Int? = null) =
         correctRound(session, revision, targetSeq) { recordTarneebRound(it, entry) }
-
-    /** Opening balance for a session that starts from a non-zero point. */
-    suspend fun recordOpeningBalance(session: SessionEntity, perSeat: List<Int>) {
-        append(session, "opening_balance", null, perSeat, note = "opening")
-    }
 
     suspend fun completeSession(sessionId: Long, winnerTeam: Int?) {
         db.sessions().byId(sessionId)?.let {

@@ -185,4 +185,5 @@
     <string name="custom_defenders_score">Defenders score tricks when the bid fails</string>
     <string name="custom_bid_values">Bid values (leave empty to disallow a bid)</string>
     <string name="custom_bid_points">Points for bid %1$d</string>
+    <string name="setup_opening_invalid">Check the opening balances. In team scoring, both partners must have the same opening balance.</string>
 </resources>
