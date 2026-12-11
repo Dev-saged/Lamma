@@ -127,4 +127,15 @@
     <string name="backup_error">Backup could not be completed. Check the file and try again.</string>
     <string name="stats_progress">Score progression in the latest completed session</string>
     <string name="action_correct_latest">Edit last round</string>
+    <string name="setup_rules_required">Choose the session rules before starting</string>
+    <string name="setup_partnership_rule">Partnership result</string>
+    <string name="rule_worst">Team with lowest player loses</string>
+    <string name="rule_sum">Sum both partners</string>
+    <string name="rule_enabled">Enabled</string>
+    <string name="rule_disabled">Disabled</string>
+    <string name="custom_base">Base system</string>
+    <string name="custom_name">Rule set name</string>
+    <string name="custom_bid_total">Minimum combined bids (0 disables)</string>
+    <string name="custom_kaboot">Sweep points</string>
+    <string name="custom_kaboot_13">Sweep points when bidding 13</string>
 </resources>

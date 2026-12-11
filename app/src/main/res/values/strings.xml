@@ -127,4 +127,15 @@
     <string name="backup_error">تعذّر إكمال النسخ الاحتياطي. تحقّق من الملف وحاول من جديد.</string>
     <string name="stats_progress">تطوّر النقاط في آخر جلسة مكتملة</string>
     <string name="action_correct_latest">صحّح آخر جولة</string>
+    <string name="setup_rules_required">اختر قواعد الجلسة قبل البدء</string>
+    <string name="setup_partnership_rule">نتيجة الشراكة</string>
+    <string name="rule_worst">فريق صاحب أقل رصيد يخسر</string>
+    <string name="rule_sum">جمع رصيد الشريكين</string>
+    <string name="rule_enabled">مفعّل</string>
+    <string name="rule_disabled">غير مفعّل</string>
+    <string name="custom_base">النظام الأساسي</string>
+    <string name="custom_name">اسم القواعد</string>
+    <string name="custom_bid_total">أقل مجموع الطلبات (صفر للإلغاء)</string>
+    <string name="custom_kaboot">نقاط الكبوت</string>
+    <string name="custom_kaboot_13">نقاط الكبوت عند طلب ١٣</string>
 </resources>

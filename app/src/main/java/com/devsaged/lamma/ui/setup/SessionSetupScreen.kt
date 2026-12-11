@@ -39,6 +39,8 @@ import androidx.compose.ui.unit.dp
 import com.devsaged.lamma.LammaApp
 import com.devsaged.lamma.R
 import com.devsaged.lamma.data.db.PlayerEntity
+import com.devsaged.lamma.data.db.RuleSetEntity
+import com.devsaged.lamma.domain.tarneeb.TarneebRules
 import com.devsaged.lamma.domain.model.GameFamily
 import com.devsaged.lamma.domain.model.SeatAssignment
 import com.devsaged.lamma.domain.rules.RulePresets
@@ -62,6 +64,20 @@ fun SessionSetupScreen(
     val isTrix = game.family == "TRIX"
     val isPartnership = gameKey.contains("PARTNERSHIP") || !isTrix
     val baseGameKey = game.key
+    val custom = baseGameKey == "TARNEEB_CUSTOM"
+    val savedRules by app.database.ruleSets().observeAll().collectAsState(initial = emptyList())
+    val choices = remember { listOf(RulePresets.tarneebClassic(), RulePresets.tarneebSyrian41(),
+        RulePresets.tarneebSyrian41Exposed(), RulePresets.tarneebEgyptian(), RulePresets.tarneeb400()) }
+    var customBase by remember { mutableStateOf<TarneebRules?>(null) }
+    var customName by remember { mutableStateOf("") }
+    var customMin by remember { mutableStateOf("") }
+    var customKaboot by remember { mutableStateOf("") }
+    var customKaboot13 by remember { mutableStateOf("") }
+    fun chooseCustom(base: TarneebRules, name: String = "") {
+        customBase = base; customName = name
+        customMin = base.minTotalBids?.toString().orEmpty()
+        customKaboot = base.kabootValue.toString(); customKaboot13 = base.kabootWhenBid13.toString()
+    }
 
     val names = remember { mutableStateListOf("", "", "", "") }
     var kingdomOwner by remember { mutableStateOf(0) }
@@ -69,7 +85,8 @@ fun SessionSetupScreen(
 
     // Editable rule fields (review before the session starts, per the house rules).
     var tarneebTarget by remember { mutableStateOf("") }
-    var trixDoubling by remember { mutableStateOf(true) }
+    var trixDoubling by remember { mutableStateOf<Boolean?>(null) }
+    var worstLoses by remember { mutableStateOf<Boolean?>(null) }
 
     Scaffold(
         topBar = { TopAppBar(title = { Text(stringResource(game.titleRes)) }) },
@@ -113,15 +130,39 @@ fun SessionSetupScreen(
                         )
                     }
                 }
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Text(stringResource(R.string.setup_trix_doubling))
-                    Switch(checked = trixDoubling, onCheckedChange = { trixDoubling = it })
+                Text(stringResource(R.string.setup_trix_doubling))
+                RuleChoice(trixDoubling, { trixDoubling = it })
+                if (isPartnership) {
+                    Text(stringResource(R.string.setup_partnership_rule))
+                    RuleChoice(worstLoses, { worstLoses = it }, R.string.rule_worst, R.string.rule_sum)
                 }
             } else {
+                if (custom) {
+                    Text(stringResource(R.string.custom_base), style = MaterialTheme.typography.titleMedium)
+                    val keys = listOf("TARNEEB_CLASSIC", "TARNEEB_SYRIAN41", "TARNEEB_SYRIAN41_EXPOSED", "TARNEEB_EGYPTIAN", "TARNEEB_400")
+                    choices.forEachIndexed { i, options ->
+                        FilterChip(selected = customBase == options, onClick = {
+                            chooseCustom(options); tarneebTarget = options.targetScore.toString()
+                        }, label = { Text(stringResource(gameCatalog.first { it.key == keys[i] }.titleRes)) })
+                    }
+                    savedRules.filter { it.family == "TARNEEB" }.forEach { stored ->
+                        FilterChip(selected = customName == stored.name, onClick = {
+                            runCatching { json.decodeFromString(TarneebRules.serializer(), stored.rulesJson) }.getOrNull()?.let {
+                                chooseCustom(it, stored.name); tarneebTarget = it.targetScore.toString()
+                            }
+                        }, label = { Text(stored.name) })
+                    }
+                    if (customBase != null) {
+                        OutlinedTextField(value = customName, onValueChange = { customName = it.take(40) },
+                            label = { Text(stringResource(R.string.custom_name)) }, modifier = Modifier.fillMaxWidth())
+                        if (customBase?.individualBidding == true) {
+                            RuleNumber(customMin, { customMin = it }, R.string.custom_bid_total)
+                        } else {
+                            RuleNumber(customKaboot, { customKaboot = it }, R.string.custom_kaboot)
+                            RuleNumber(customKaboot13, { customKaboot13 = it }, R.string.custom_kaboot_13)
+                        }
+                    }
+                }
                 OutlinedTextField(
                     value = tarneebTarget,
                     onValueChange = { tarneebTarget = it.filter(Char::isDigit).take(3) },
@@ -137,7 +178,12 @@ fun SessionSetupScreen(
                 modifier = Modifier.fillMaxWidth(),
             )
             Spacer(Modifier.height(4.dp))
-            val ready = names.all { it.isNotBlank() } && names.toSet().size == 4
+            val customValid = !custom || (customBase != null && customName.isNotBlank() &&
+                (tarneebTarget.toIntOrNull() ?: 0) > 0 &&
+                if (customBase?.individualBidding == true) (customMin.toIntOrNull() ?: -1) in 0..52
+                else (customKaboot.toIntOrNull() ?: 0) > 0 && (customKaboot13.toIntOrNull() ?: 0) > 0)
+            val rulesReady = if (isTrix) trixDoubling != null && (!isPartnership || worstLoses != null) else customValid
+            val ready = rulesReady && names.all { it.isNotBlank() } && names.map { it.trim().lowercase() }.toSet().size == 4
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
                 OutlinedButton(onClick = onBack, modifier = Modifier.weight(1f)) {
                     Text(stringResource(R.string.action_back))
@@ -162,7 +208,7 @@ fun SessionSetupScreen(
                                     }
                                     json.encodeToString(
                                         com.devsaged.lamma.domain.trix.TrixRules.serializer(),
-                                        base.copy(doublingEnabled = trixDoubling))
+                                        base.copy(doublingEnabled = trixDoubling == true, partnershipWorstLoses = worstLoses == true))
                                 }
                                 else -> {
                                     val base = when (baseGameKey) {
@@ -170,13 +216,22 @@ fun SessionSetupScreen(
                                         "TARNEEB_SYRIAN41_EXPOSED" -> RulePresets.tarneebSyrian41Exposed()
                                         "TARNEEB_EGYPTIAN" -> RulePresets.tarneebEgyptian()
                                         "TARNEEB_400" -> RulePresets.tarneeb400()
-                                        "TARNEEB_CUSTOM" -> RulePresets.tarneebClassic() // edited after creation
+                                        "TARNEEB_CUSTOM" -> checkNotNull(customBase)
                                         else -> RulePresets.tarneebClassic()
                                     }
                                     val target = tarneebTarget.toIntOrNull()
-                                    json.encodeToString(
-                                        com.devsaged.lamma.domain.tarneeb.TarneebRules.serializer(),
-                                        if (target != null && target > 0) base.copy(targetScore = target) else base)
+                                    val resolved = if (custom) base.copy(
+                                        targetScore = checkNotNull(target),
+                                        minTotalBids = customMin.toIntOrNull()?.takeIf { it > 0 },
+                                        kabootValue = customKaboot.toIntOrNull() ?: base.kabootValue,
+                                        kabootWhenBid13 = customKaboot13.toIntOrNull() ?: base.kabootWhenBid13,
+                                    ) else if (target != null && target > 0) base.copy(targetScore = target) else base
+                                    val encoded = json.encodeToString(TarneebRules.serializer(), resolved)
+                                    if (custom && savedRules.none { it.name == customName.trim() && it.rulesJson == encoded }) {
+                                        app.database.ruleSets().insert(RuleSetEntity(name = customName.trim(), family = "TARNEEB",
+                                            rulesJson = encoded, createdAt = System.currentTimeMillis()))
+                                    }
+                                    encoded
                                 }
                             }
                             val id = app.gameRepository.createSession(
@@ -202,7 +257,8 @@ fun SessionSetupScreen(
                     Text(stringResource(R.string.action_start_session))
                 }
             }
-            if (!ready) {
+            if (!rulesReady) Text(stringResource(R.string.setup_rules_required))
+            if (names.any { it.isBlank() } || names.map { it.trim().lowercase() }.toSet().size != 4) {
                 Text(stringResource(R.string.setup_names_required),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error)
@@ -237,4 +293,19 @@ private fun PlayerNameField(
             }
         }
     }
+}
+
+@Composable
+private fun RuleChoice(selected: Boolean?, onChange: (Boolean) -> Unit,
+    yes: Int = R.string.rule_enabled, no: Int = R.string.rule_disabled) {
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        FilterChip(selected == true, { onChange(true) }, { Text(stringResource(yes)) })
+        FilterChip(selected == false, { onChange(false) }, { Text(stringResource(no)) })
+    }
+}
+
+@Composable
+private fun RuleNumber(value: String, update: (String) -> Unit, label: Int) {
+    OutlinedTextField(value, { update(it.filter(Char::isDigit).take(3)) },
+        label = { Text(stringResource(label)) }, modifier = Modifier.fillMaxWidth())
 }
