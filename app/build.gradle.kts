@@ -62,6 +62,15 @@ android {
         compose = true
         buildConfig = true
     }
+    if (providers.gradleProperty("lammaRuntimeTests").orNull == "true") {
+        sourceSets.getByName("test").java.srcDir("src/runtimeTest/java")
+        testOptions.unitTests.isIncludeAndroidResources = true
+        testOptions.unitTests.all {
+            it.maxHeapSize = "512m"
+            it.jvmArgs("-XX:ActiveProcessorCount=2")
+            it.systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
+        }
+    }
     packaging {
         resources { excludes += setOf("META-INF/DEPENDENCIES", "META-INF/LICENSE*", "META-INF/license*", "META-INF/NOTICE*", "META-INF/notice*") }
     }
@@ -86,4 +95,7 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    if (providers.gradleProperty("lammaRuntimeTests").orNull == "true") {
+        testImplementation("org.robolectric:robolectric:4.14.1")
+    }
 }

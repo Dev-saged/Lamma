@@ -1,0 +1,71 @@
+package com.devsaged.lamma
+
+import android.app.Application
+import android.content.Context
+import androidx.room.Room
+import com.devsaged.lamma.data.db.LammaDatabase
+import com.devsaged.lamma.data.db.RuleSetEntity
+import com.devsaged.lamma.data.repo.BackupRepository
+import com.devsaged.lamma.data.repo.GameRepository
+import com.devsaged.lamma.domain.model.GameFamily
+import com.devsaged.lamma.domain.model.SeatAssignment
+import com.devsaged.lamma.domain.rules.RulePresets
+import com.devsaged.lamma.domain.trix.TrixContract
+import com.devsaged.lamma.domain.trix.TrixDealEntry
+import com.devsaged.lamma.domain.trix.TrixRules
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.RuntimeEnvironment
+import org.robolectric.annotation.Config
+import java.util.UUID
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [34], application = Application::class)
+class PersistenceRuntimeTest {
+    private val context: Context get() = RuntimeEnvironment.getApplication()
+    private fun open(name: String) = Room.databaseBuilder(context, LammaDatabase::class.java, name).build()
+
+    @Test fun `backup and restore preserve scores and redo history after reopening`() = runBlocking {
+        val sourceName = "source-${UUID.randomUUID()}.db"
+        val destName = "dest-${UUID.randomUUID()}.db"
+        var source = open(sourceName)
+        val dest = open(destName)
+        try {
+            val repo = GameRepository(source)
+            val rules = repo.json.encodeToString(TrixRules.serializer(), RulePresets.trixNormal())
+            val id = repo.createSession("TRIX_NORMAL", GameFamily.TRIX, rules, SeatAssignment(listOf("A", "B", "C", "D")))
+            source.ruleSets().insert(RuleSetEntity(name = "Table test", family = "TRIX", rulesJson = rules, createdAt = 1L))
+            val entry = TrixDealEntry(setOf(TrixContract.LTOOSH), tricks = listOf(5, 4, 3, 1))
+            assertTrue(repo.recordTrixDeal(repo.session(id)!!, entry, expectedRevision = 0).isValid)
+            assertFalse(repo.recordTrixDeal(repo.session(id)!!, entry, expectedRevision = 0).isValid)
+            assertTrue(repo.undo(repo.session(id)!!))
+            source.close()
+            source = open(sourceName)
+            val reopened = GameRepository(source)
+            assertEquals(listOf(0, 0, 0, 0), reopened.totals(id))
+            assertTrue(reopened.canRedo(id))
+            val file = BackupRepository(context, source).export()
+            try {
+                val destRepo = GameRepository(dest)
+                val existing = destRepo.createSession("TRIX_NORMAL", GameFamily.TRIX, rules, SeatAssignment(listOf("E", "F", "G", "H")))
+                val importer = BackupRepository(context, dest)
+                assertTrue(importer.restore(file) is BackupRepository.RestoreResult.Ok)
+                val restored = dest.sessions().all().single { it.id != existing }
+                assertEquals(1, dest.ruleSets().all().size)
+                assertTrue(destRepo.redo(restored))
+                assertEquals(listOf(-75, -60, -45, -15), destRepo.totals(restored.id))
+                file.writeText("{\"format\":\"lamma-backup\"}")
+                assertTrue(importer.restore(file) is BackupRepository.RestoreResult.NotABackup)
+                assertEquals(2, dest.sessions().all().size)
+            } finally { file.delete() }
+        } finally {
+            source.close(); dest.close()
+            context.deleteDatabase(sourceName); context.deleteDatabase(destName)
+        }
+    }
+}
