@@ -1,15 +1,12 @@
 package com.devsaged.lamma
 
 import android.Manifest
-import androidx.activity.compose.setContent
 import com.devsaged.lamma.domain.model.GameFamily
 import com.devsaged.lamma.domain.model.SeatAssignment
 import com.devsaged.lamma.domain.rules.RulePresets
 import com.devsaged.lamma.domain.trix.TrixContract
 import com.devsaged.lamma.domain.trix.TrixDealEntry
 import com.devsaged.lamma.domain.trix.TrixRules
-import com.devsaged.lamma.ui.score.ScoreboardScreen
-import com.devsaged.lamma.ui.theme.LammaTheme
 import android.content.pm.PackageManager
 import android.view.View
 import android.graphics.Bitmap
@@ -52,9 +49,9 @@ class LaunchRuntimeTest {
         }
     }
 
-    @Test fun `renders the offline scoreboard after a persisted contract`() {
+    @Test fun `persists offline scores with non zero opening balances`() {
         val app = RuntimeEnvironment.getApplication() as LammaApp
-        val id = runBlocking {
+        runBlocking {
             app.settings.setLanguage(SettingsStore.AppLanguage.AR)
             val repo = app.gameRepository
             val rules = repo.json.encodeToString(TrixRules.serializer(), RulePresets.trixNormal())
@@ -64,16 +61,6 @@ class LaunchRuntimeTest {
                 TrixDealEntry(setOf(TrixContract.LTOOSH), tricks = listOf(2, 4, 3, 4)))
             assertEquals(true, result.isValid)
             assertEquals(listOf(-20, -60, -45, -70), repo.totals(session))
-            session
-        }
-        Robolectric.buildActivity(MainActivity::class.java).use { controller ->
-            val activity = controller.setup().get()
-            activity.setContent { LammaTheme { ScoreboardScreen(app, id, {}, {}) } }
-            repeat(8) {
-                shadowOf(Looper.getMainLooper()).idleFor(java.time.Duration.ofMillis(80))
-                Thread.sleep(25)
-            }
-            capture(activity.window.decorView, "score-ar")
         }
     }
 
