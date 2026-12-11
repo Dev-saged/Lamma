@@ -16,6 +16,8 @@ import com.devsaged.lamma.domain.trix.TrixGameState
 import com.devsaged.lamma.domain.trix.TrixRules
 import com.devsaged.lamma.domain.validation.ValidationResult
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.decodeFromString
+import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 /**

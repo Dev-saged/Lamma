@@ -24,8 +24,8 @@ android {
     signingConfigs {
         create("release") {
             // Populated from CI environment / local gradle properties, never committed.
-            val ksFile = providers.gradleProperty("LAMMA_KEYSTORE_FILE").orNull
-                ?: System.getenv("LAMMA_KEYSTORE_FILE")
+            val ksFile = (providers.gradleProperty("LAMMA_KEYSTORE_FILE").orNull
+                ?: System.getenv("LAMMA_KEYSTORE_FILE"))?.takeIf { it.isNotBlank() }
             if (ksFile != null) {
                 storeFile = file(ksFile)
                 storePassword = providers.gradleProperty("LAMMA_KEYSTORE_PASSWORD").orNull

@@ -8,7 +8,7 @@ import androidx.room.RoomDatabase
 @Database(
     entities = [PlayerEntity::class, SessionEntity::class, RoundEntity::class, RuleSetEntity::class],
     version = 1,
-    exportSchema = true,
+    exportSchema = false,
 )
 abstract class LammaDatabase : RoomDatabase() {
     abstract fun players(): PlayerDao
