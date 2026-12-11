@@ -199,4 +199,15 @@ class TrixEngineTest {
         assertEquals(listOf(60, -120, 0, 0), TrixEngine.score(custom, entry).perSeat)
         assertFalse(TrixEngine.validate(state(custom), entry.copy(king = KingResult(1, true, 4))).isValid)
     }
+    @Test fun `mid-game setup starts at current kingdom and keeps existing scores`() {
+        val mode = rules.copy(firstKingdom = 4, firstKingdomPlayed = setOf(TrixContract.KING_OF_HEARTS,
+            TrixContract.DINARI, TrixContract.BANAT, TrixContract.LTOOSH))
+        val state = TrixGameState.atOpening(mode, 2, listOf(50, -70, -50, 70))
+        assertEquals(setOf(TrixContract.TRIX), state.remainingContracts)
+        val last = TrixDealEntry(setOf(TrixContract.TRIX), trixOrder = listOf(2, 0, 3, 1))
+        assertTrue(TrixEngine.validate(state, last).isValid)
+        val over = TrixEngine.advance(state, last, TrixEngine.score(mode, last))
+        assertTrue(over.isGameOver)
+        assertEquals(listOf(200, -20, 150, 170), over.totals)
+    }
 }
