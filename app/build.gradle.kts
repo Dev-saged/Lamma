@@ -101,6 +101,8 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
     debugImplementation(libs.androidx.compose.ui.tooling)
     testImplementation(libs.junit)
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
     if (providers.gradleProperty("lammaRuntimeTests").orNull == "true") {
         testImplementation("org.robolectric:robolectric:4.14.1")
     }
