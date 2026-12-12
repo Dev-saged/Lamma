@@ -95,6 +95,16 @@ fun SessionSetupScreen(
     val names = remember { mutableStateListOf("", "", "", "") }
     var kingdomOwner by remember { mutableStateOf<Int?>(null) }
     val openingScores = remember { mutableStateListOf("0", "0", "0", "0") }
+    fun reorderSeats(order: List<Int>) {
+        val oldNames = names.toList()
+        val oldScores = openingScores.toList()
+        val previousOwner = kingdomOwner
+        for ((newSeat, oldSeat) in order.withIndex()) {
+            names[newSeat] = oldNames[oldSeat]
+            openingScores[newSeat] = oldScores[oldSeat]
+        }
+        kingdomOwner = previousOwner?.let(order::indexOf)
+    }
     var firstRound by remember { mutableStateOf("1") }
     var creating by remember { mutableStateOf(false) }
 
@@ -139,10 +149,10 @@ fun SessionSetupScreen(
                         )
                         if (names.all { it.isNotBlank() }) {
                             OutlinedButton(onClick = {
-                                val old = names[1]; names[1] = names[2]; names[2] = old
+                                reorderSeats(listOf(0, 2, 1, 3))
                             }) { Text(stringResource(R.string.setup_swap_partners)) }
                             OutlinedButton(onClick = {
-                                val first = names.removeAt(0); names.add(first)
+                                reorderSeats(listOf(1, 2, 3, 0))
                             }) { Text(stringResource(R.string.setup_rotate_seats)) }
                         }
                     }
