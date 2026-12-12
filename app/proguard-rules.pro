@@ -1,0 +1,4 @@
+-keepclassmembers class * { @androidx.room.* <methods>; }
+-keep class com.devsaged.lamma.data.db.** { *; }
+-keepclassmembers enum * { public static **[] values(); public static ** valueOf(java.lang.String); }
+-dontwarn kotlinx.serialization.**
