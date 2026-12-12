@@ -57,12 +57,48 @@ jobs:
           ls -l /dev/kvm
           echo '::error::KVM device could not be opened after five checks.'
           exit 1
-      - name: Install and test on Android API 34
-        uses: ReactiveCircus/android-emulator-runner@e93c997dcab69054e999e3924af3d21c4a736e13 # v2.9.0
-        with:
-          api-level: 34
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -noaudio -no-boot-anim
-          script: ./gradlew :app:connectedDebugAndroidTest --no-daemon
+      - name: Install and test on Android API 34 using the runner SDK
+        run: |
+          set -euo pipefail
+          sdk=${ANDROID_HOME:-${ANDROID_SDK_ROOT:-}}
+          test -n "$sdk" && test -d "$sdk"
+          export ANDROID_HOME="$sdk" ANDROID_SDK_ROOT="$sdk"
+          sdkmanager=$(find "$sdk/cmdline-tools" -mindepth 3 -maxdepth 3 -type f -path '*/bin/sdkmanager' -print | sort -V | tail -1)
+          test -x "$sdkmanager" && test -x "$sdk/platform-tools/adb"
+          manager="${sdkmanager%/sdkmanager}/avdmanager"
+          adb="$sdk/platform-tools/adb"
+          test -c /dev/kvm
+          sudo chown "$(id -u):$(id -g)" /dev/kvm
+          sudo chmod 0600 /dev/kvm
+          python3 -c 'import os; os.close(os.open("/dev/kvm", os.O_RDWR))'
+          image='system-images;android-34;google_apis;x86_64'
+          packages=("$image")
+          if ! test -x "$sdk/emulator/emulator"; then packages+=(emulator); fi
+          if ! test -d "$sdk/system-images/android-34/google_apis/x86_64"; then "$sdkmanager" --sdk_root="$sdk" "${packages[@]}"; elif ! test -x "$sdk/emulator/emulator"; then "$sdkmanager" --sdk_root="$sdk" emulator; fi
+          export ANDROID_AVD_HOME="$(mktemp -d "${RUNNER_TEMP:-/tmp}/lamma-avd.XXXXXX")"
+          log="$ANDROID_AVD_HOME/emulator.log"
+          name=lamma-api34-smoke
+          serial=emulator-5554
+          pid=''
+          cleanup() {
+            rc=$?
+            trap - EXIT
+            if [ "$rc" -ne 0 ]; then tail -80 "$log" 2>/dev/null || true; fi
+            if [ -n "$pid" ]; then "$adb" -s "$serial" emu kill 2>/dev/null || kill "$pid" 2>/dev/null || true; fi
+            rm -rf -- "$ANDROID_AVD_HOME"
+            exit "$rc"
+          }
+          trap cleanup EXIT
+          printf 'no\n' | "$manager" create avd --name "$name" --package "$image" --force
+          "$sdk/emulator/emulator" -avd "$name" -port 5554 -accel on -no-window -noaudio -no-boot-anim -no-snapshot -gpu swiftshader_indirect > "$log" 2>&1 &
+          pid=$!
+          ready=0
+          for i in {1..60}; do
+            kill -0 "$pid" || break
+            if [ "$(timeout 5s "$adb" -s "$serial" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r' || true)" = 1 ]; then ready=1; break; fi
+            sleep 5
+          done
+          test "$ready" = 1 || { echo 'Android boot did not complete'; exit 1; }
+          export ANDROID_SERIAL="$serial"
+          "$adb" shell input keyevent 82
+          ./gradlew :app:connectedDebugAndroidTest --no-daemon
