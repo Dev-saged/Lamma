@@ -4,7 +4,7 @@
 
 <!-- repomap:auto:start (tools/repomap.py — لا تعدّل يدوياً) -->
 ## Code index (auto)
-> 69 ملفاً · 7163 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
+> 69 ملفاً · 7168 سطراً. للتفاصيل: Grep باسم الرمز ثم Read بنطاق أسطر، لا تقرأ الملفات الكبيرة كاملة.
 > الأكبر: RoundEntry.kt 445 · SessionSetupScreen.kt 419 · ScoreboardScreen.kt 299 · 2.json 269 · GameRepository.kt 268 · 1.json 262 · TrixEngine.kt 247 · TarneebEngineTest.kt 241
 
 ### ./
@@ -115,6 +115,6 @@
 - scoring-sources.md (10)
 - verification.md (13)
 ### tools/
-- repomap.py (146): files, symbols, build, main
+- repomap.py (151): files, symbols, build, main
 - ui_audit.py (107): kt_files, audit, top, render, main
 <!-- repomap:auto:end -->
